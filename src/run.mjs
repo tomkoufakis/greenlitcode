@@ -1,0 +1,125 @@
+import { readFileSync, existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { COLLECTORS } from './collectors/index.mjs'
+import { openRepo } from './lib/repo.mjs'
+import { gradeArea, overall } from './lib/grading.mjs'
+import { contractCollector } from './system.mjs'
+
+export const TOOL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+export const TOOL_VERSION = JSON.parse(readFileSync(path.join(TOOL_ROOT, 'package.json'), 'utf8')).version
+
+export function loadJson(rel) {
+  return JSON.parse(readFileSync(path.join(TOOL_ROOT, rel), 'utf8'))
+}
+
+/** Several profiles combine: collectors, derived metrics and areas are appended in order. */
+export function loadProfiles(names) {
+  const parts = names.map(n => {
+    const file = `profiles/${n}.json`
+    if (!existsSync(path.join(TOOL_ROOT, file))) throw new Error(`No profile "${n}" (looked for ${file})`)
+    return loadJson(file)
+  })
+  const ids = new Set()
+  for (const p of parts) for (const a of p.areas) {
+    if (ids.has(a.id)) throw new Error(`Area "${a.id}" appears in two profiles`)
+    ids.add(a.id)
+  }
+  return {
+    names,
+    rubricVersion: parts.map(p => `${p.name}@${p.version}`).join('+'),
+    collectors: parts.flatMap(p => p.collectors),
+    derived: parts.flatMap(p => p.derived ?? []),
+    areas: parts.flatMap(p => p.areas)
+  }
+}
+
+/** Runs every collector of a profile against one repo. Returns raw results plus a flat metrics map. */
+export function collect(profile, { repoPath, appDir = '', runChecks = false, overrides = {} }) {
+  const repo = openRepo(repoPath, { appDir })
+  const rootRepo = appDir ? openRepo(repoPath) : repo
+  const results = {}
+  const metrics = {}
+  for (const entry of profile.collectors) {
+    const key = entry.as ?? entry.id
+    const impl = COLLECTORS[entry.id]
+    if (!impl) throw new Error(`Unknown collector "${entry.id}"`)
+    const options = { ...(entry.options ?? {}), ...(overrides[key] ?? {}) }
+    const ctx = { repo: entry.scope === 'root' ? rootRepo : repo, runChecks }
+    let r
+    try { r = impl.run(ctx, options) } catch (e) { r = { error: e.message } }
+    if (r.skipped) results[key] = { status: 'skipped', reason: r.skipped }
+    else if (r.error) results[key] = { status: 'error', error: r.error }
+    else {
+      results[key] = { status: 'ok', metrics: r.metrics, evidence: r.evidence ?? [] }
+      for (const [k, v] of Object.entries(r.metrics)) metrics[`${key}.${k}`] = v
+    }
+  }
+  for (const d of profile.derived) {
+    const [a, b] = d.ratio.map(m => metrics[m])
+    if (typeof a === 'number' && typeof b === 'number' && b > 0) metrics[d.name] = Math.round((a / b) * 100) / 100
+  }
+  return { repo, results, metrics }
+}
+
+export function gradeAll(areas, metrics) {
+  const graded = areas.map(a => ({ ...a, result: gradeArea(a, metrics) }))
+  return { areas: graded, overall: overall(graded) }
+}
+
+export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = false, overrides = {}, now = new Date() }) {
+  const profile = loadProfiles(profileNames)
+  const { repo, results, metrics } = collect(profile, { repoPath, appDir, runChecks, overrides })
+  const { areas, overall: total } = gradeAll(profile.areas, metrics)
+  return {
+    schema: 1,
+    kind: 'repo',
+    meta: {
+      tool: `ratemycode@${TOOL_VERSION}`,
+      rubric: profile.rubricVersion,
+      repo: repo.name,
+      head: repo.head,
+      appDir: appDir || null,
+      date: now.toISOString().slice(0, 10),
+      checksRun: runChecks
+    },
+    collectors: results,
+    metrics,
+    areas,
+    overall: total
+  }
+}
+
+/** A system: several repos, each with its own profile, plus cross-repo checks and areas. */
+export function scorecardForSystem({ manifestPath, baseDir, runChecks = false, now = new Date() }) {
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const repos = {}
+  const metrics = {}
+  for (const r of manifest.repos) {
+    const card = scorecardFor({
+      repoPath: path.resolve(baseDir, r.path),
+      profileNames: r.profiles,
+      appDir: r.appDir ?? '',
+      runChecks,
+      overrides: r.overrides ?? {},
+      now
+    })
+    repos[r.key] = card
+    for (const [k, v] of Object.entries(card.metrics)) metrics[`${r.key}:${k}`] = v
+  }
+  const opened = Object.fromEntries(manifest.repos.map(r => [r.key, openRepo(path.resolve(baseDir, r.path))]))
+  const contract = manifest.contract ? contractCollector(opened, manifest.contract) : null
+  if (contract) for (const [k, v] of Object.entries(contract.metrics)) metrics[`contract.${k}`] = v
+  const { areas, overall: total } = gradeAll(manifest.areas, metrics)
+  return {
+    schema: 1,
+    kind: 'system',
+    meta: { tool: `ratemycode@${TOOL_VERSION}`, rubric: `${manifest.name}@${manifest.version}`, system: manifest.name, date: now.toISOString().slice(0, 10), checksRun: runChecks },
+    repos: Object.fromEntries(Object.entries(repos).map(([k, c]) => [k, { repo: c.meta.repo, head: c.meta.head, overall: c.overall }])),
+    contract,
+    metrics,
+    areas,
+    overall: total,
+    cards: repos
+  }
+}

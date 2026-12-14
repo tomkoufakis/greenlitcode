@@ -1,0 +1,115 @@
+{
+  "name": "node-tool",
+  "version": "0.1.0",
+  "description": "A plain Node.js command-line tool or library (no web framework, no database, no infrastructure code). Pass --app-dir if the package is in a sub-folder.",
+  "collectors": [
+    {"id": "source-size", "as": "size", "options": {"include": ["{src,lib,bin}/**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.{test,spec}.*", "{test,tests,__tests__}/**"], "hard": 400, "soft": 250}},
+    {"id": "source-size", "as": "testsize", "options": {"include": ["**/*.{test,spec}.{js,mjs,cjs,ts}", "{test,tests,__tests__}/**/*.{js,mjs,cjs,ts}"], "hard": 400, "soft": 250}},
+    {"id": "pattern-count", "as": "code", "options": {"stripComments": true, "include": ["{src,lib,bin}/**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.{test,spec}.*", "{test,tests,__tests__}/**"], "patterns": {"eslintDisable": "eslint-disable", "emptyCatch": "catch\\s*(?:\\([^)]*\\))?\\s*\\{\\s*\\}", "todo": "\\b(?:TODO|FIXME|HACK)\\b", "evalUse": "\\beval\\(|new Function\\(", "shellExec": "shell:\\s*true|\\bexecSync\\(|(?<![.\\w])exec\\("}}},
+    {"id": "pattern-count", "as": "deps", "options": {"include": ["package.json"], "patterns": {"lint": "\"(?:eslint|biome|oxlint|standard|xo)\"", "typescript": "\"typescript\"", "testScript": "\"test\"\\s*:", "engines": "\"engines\"\\s*:"}}},
+    {"id": "file-presence", "as": "files", "options": {"checks": {"eslintConfig": ["eslint.config.*", ".eslintrc", ".eslintrc.*", "biome.json", "biome.jsonc"], "prettier": [".prettierrc", ".prettierrc.*", "prettier.config.*"], "tsconfig": ["tsconfig.json", "jsconfig.json"], "lockfile": ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"]}}},
+    {"id": "file-presence", "as": "rootfiles", "scope": "root", "options": {"checks": {"dependabot": [".github/dependabot.yml", ".github/dependabot.yaml"], "codeowners": [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"], "prTemplate": [".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/PULL_REQUEST_TEMPLATE/*"], "readme": ["README.md"], "claudeMd": ["CLAUDE.md", "AGENTS.md"], "license": ["LICENSE", "LICENSE.*", "COPYING", "COPYING.*"], "security": ["SECURITY.md", ".github/SECURITY.md"], "contributing": ["CONTRIBUTING.md", ".github/CONTRIBUTING.md"]}}},
+    {"id": "workflow-actions", "as": "actions", "scope": "root"},
+    {"id": "pattern-count", "as": "ci", "scope": "root", "options": {"include": [".github/workflows/*.{yml,yaml}"], "patterns": {"testInCi": "npm (?:run )?test|node --test|vitest|\\bjest\\b", "lintInCi": "eslint|biome|npm run lint", "auditInCi": "npm audit|audit-ci|semgrep|codeql|trivy|snyk", "secretScanInCi": "gitleaks|trufflehog"}}},
+    {"id": "repo-layout", "as": "layout", "scope": "root", "options": {"unwantedTracked": ["**/*.zip", "**/*.code-workspace"]}},
+    {"id": "command", "as": "tests", "options": {"command": "npm", "args": ["test"], "extract": {"passed": {"regex": ["^# pass (\\d+)", "Tests\\s+(?:\\d+ failed \\| )?(\\d+) passed", "Tests:\\s+(?:\\d+ failed, )?(\\d+) passed"]}, "failed": {"regex": ["^# fail (\\d+)", "Tests\\s+(\\d+) failed", "Tests:\\s+(\\d+) failed"], "default": 0}}}},
+    {"id": "command", "as": "audit", "options": {"command": "npm", "args": ["audit", "--json"], "extract": {"critical": {"json": "metadata.vulnerabilities.critical"}, "high": {"json": "metadata.vulnerabilities.high"}, "total": {"json": "metadata.vulnerabilities.total"}}}},
+    {"id": "command", "as": "auditProd", "options": {"command": "npm", "args": ["audit", "--omit=dev", "--json"], "extract": {"critical": {"json": "metadata.vulnerabilities.critical"}, "high": {"json": "metadata.vulnerabilities.high"}, "total": {"json": "metadata.vulnerabilities.total"}}}}
+  ],
+  "derived": [{"name": "tests.ratio", "ratio": ["testsize.lines", "size.lines"]}],
+  "areas": [
+    { "id": "architecture", "title": "Architecture", "kind": "judged", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "DORA: loosely coupled teams and architecture", "url": "https://dora.dev/capabilities/loosely-coupled-teams/"}], "thresholds": "partly", "note": "Loose coupling is from DORA; the questions asked are this tool's."}, "prompt": "node-tool-architecture", "evidence": {"totalChars": 70000, "sources": [{"scope": "app", "globs": ["bin/*", "src/{cli,index,main}.*", "index.*", "package.json"], "maxFiles": 5, "maxChars": 6000}, {"scope": "app", "globs": ["{src,lib,bin}/**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.{test,spec}.*", "{test,tests,__tests__}/**"], "order": "largest", "maxFiles": 5, "maxChars": 6000}, {"scope": "root", "globs": ["README.md", "CLAUDE.md"], "maxFiles": 2, "maxChars": 6000}]},
+      "question": "Are the entry point, the logic and the input and output separated, so a piece can change or be reused without rewriting the rest? Is the public surface (commands, options, exports) small and consistent?" },
+    { "id": "scalability", "title": "Scalability", "kind": "judged", "group": "Architecture and structure", "weight": 3, "source": {"references": [], "thresholds": "tool", "note": "No single published standard; the questions are this tool's own checklist."}, "prompt": "node-tool-scalability", "evidence": {"totalChars": 60000, "sources": [{"scope": "app", "globs": ["{src,lib,bin}/**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.{test,spec}.*", "{test,tests,__tests__}/**"], "order": "largest", "maxFiles": 6, "maxChars": 6000}, {"scope": "app", "globs": ["package.json"], "maxFiles": 1, "maxChars": 3000}]},
+      "question": "What happens with much larger input than the author tried: whole files or datasets read into memory, work repeated per item, no streaming or limits, shell calls per item?" },
+    { "id": "repo-structure", "title": "Repository structure", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard; this is the tool's own checklist."}, "improve": {"action": "Remove committed zip exports and editor workspace files, and delete stray folders beside the code.", "effort": "Small", "owner": "assistant"},
+      "basis": "{layout.trackedUnwanted|noun:file:files} in git that do not belong there (zip exports, editor workspace files) and {layout.untrackedTopLevel|noun:stray folder:stray folders} beside the code. [[Not belonging: {@layout:6}.]]",
+      "rules": [
+        {"grade": "A", "all": [{"m": "layout.trackedUnwanted", "op": "==", "v": 0}, {"m": "layout.untrackedTopLevel", "op": "==", "v": 0}]},
+        {"grade": "B", "all": [{"m": "layout.trackedUnwanted", "op": "<=", "v": 1}, {"m": "layout.untrackedTopLevel", "op": "==", "v": 0}]},
+        {"grade": "C", "all": []}
+      ] },
+    { "id": "documentation", "title": "Documentation and licensing", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets which files a repository must have; a licence matters once others install or reuse the tool."}, "improve": {"action": "Add a LICENSE file, a CONTRIBUTING guide and a SECURITY policy, next to a README that says how to install and use the tool.", "effort": "Small", "owner": "assistant"},
+      "basis": "README: {rootfiles.readme|yes}. Licence: {rootfiles.license|yes}. Contributing guide: {rootfiles.contributing|yes}. Security policy: {rootfiles.security|yes}. Instructions for AI assistants (CLAUDE.md or AGENTS.md): {rootfiles.claudeMd|yes}.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "rootfiles.readme", "op": "==", "v": 1}, {"m": "rootfiles.license", "op": "==", "v": 1}, {"m": "rootfiles.contributing", "op": "==", "v": 1}, {"m": "rootfiles.security", "op": "==", "v": 1}]},
+        {"grade": "B", "all": [{"m": "rootfiles.readme", "op": "==", "v": 1}, {"m": "rootfiles.license", "op": "==", "v": 1}]},
+        {"grade": "C", "all": [{"m": "rootfiles.readme", "op": "==", "v": 1}]},
+        {"grade": "D", "all": []}
+      ] },
+    { "id": "tests", "title": "Tests", "kind": "measured", "group": "Code quality", "weight": 3, "source": {"references": [{"name": "DORA: test automation", "url": "https://dora.dev/capabilities/test-automation/"}], "thresholds": "tool", "note": "DORA supports automated tests. Coverage is not measured for tools, so the grade uses how much test code exists next to the source, and whether the tests pass."}, "improve": {"action": "Add automated tests for the parts that matter most, until test code is at least half the size of the source, and fix any failing test.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{tests.passed|noun:automated test passes:automated tests pass} and {tests.failed} fail, in {testsize.files} test files. Test code is {tests.ratio|ratio} the size of the source code. Coverage is not measured.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "tests.failed", "op": "==", "v": 0}, {"m": "tests.ratio", "op": ">=", "v": 0.5}]},
+        {"grade": "B", "all": [{"m": "tests.failed", "op": "==", "v": 0}, {"m": "tests.ratio", "op": ">=", "v": 0.25}]},
+        {"grade": "C", "all": [{"m": "tests.failed", "op": "==", "v": 0}, {"m": "tests.ratio", "op": ">=", "v": 0.1}]},
+        {"grade": "C-", "all": [{"m": "tests.failed", "op": ">", "v": 0}], "basis": "{tests.passed|noun:automated test passes:automated tests pass} but {tests.failed|noun:test fails:tests fail}. A failing or flaky test blocks every release that waits for the tests."},
+        {"grade": "D", "all": []}
+      ] },
+    { "id": "type-safety", "title": "Type checking", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [{"name": "TypeScript: the strict option", "url": "https://www.typescriptlang.org/tsconfig/strict.html"}], "thresholds": "tool", "note": "The reference supports static type checking; whether JSDoc with a type checker counts is this tool's call (a tsconfig or jsconfig file)."}, "improve": {"action": "Add a tsconfig.json or jsconfig.json with type checking turned on (TypeScript, or JSDoc types checked by `tsc`), and run it in CI.", "effort": "Medium", "owner": "engineer"},
+      "basis": "Type checking configured (a tsconfig or jsconfig file): {files.tsconfig|yes}. TypeScript is a dependency: {deps.typescript|yes}. Without a type checker, wrong types are found only when the code runs.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "files.tsconfig", "op": "==", "v": 1}, {"m": "deps.typescript", "op": ">", "v": 0}]},
+        {"grade": "B", "all": [{"m": "files.tsconfig", "op": "==", "v": 1}]},
+        {"grade": "C", "all": []}
+      ] },
+    { "id": "lint", "title": "Lint and conventions", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets a lint requirement; this is the tool's own checklist."}, "improve": {"action": "Add a linter (ESLint or Biome) and a formatter config, and run lint in CI.", "effort": "Small", "owner": "assistant"},
+      "basis": "Automatic code checks (a linter) set up: {files.eslintConfig|yes}. Automatic formatting (Prettier) set up: {files.prettier|yes}. {code.eslintDisable|noun:place switches:places switch} a check off.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "files.eslintConfig", "op": "==", "v": 1}, {"m": "files.prettier", "op": "==", "v": 1}]},
+        {"grade": "B+", "all": [{"m": "files.eslintConfig", "op": "==", "v": 1}]},
+        {"grade": "C", "all": []}
+      ] },
+    { "id": "file-size", "title": "File size", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets file-length limits; 400 and 250 lines are this tool's choice."}, "improve": {"action": "Split the largest files into smaller modules with one job each.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{size.files} source files with {size.lines} lines in total. {size.overHard|noun:file is:files are} longer than {size.hardLimit} lines and {size.overSoftOnly} more are longer than {size.softLimit}. Long files are harder to read and to change safely. The largest: {@size:3}.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "size.overHard", "op": "==", "v": 0}, {"m": "size.overSoftOnly", "op": "<=", "v": 2}]},
+        {"grade": "B+", "all": [{"m": "size.overHard", "op": "==", "v": 0}, {"m": "size.overSoftOnly", "op": "<=", "v": 6}]},
+        {"grade": "B", "all": [{"m": "size.overHard", "op": "==", "v": 0}]},
+        {"grade": "B-", "all": [{"m": "size.overHard", "op": "<=", "v": 1}]},
+        {"grade": "C+", "all": [{"m": "size.overHard", "op": "<=", "v": 3}]},
+        {"grade": "C", "all": [{"m": "size.overHard", "op": "<=", "v": 6}]},
+        {"grade": "D", "all": []}
+      ] },
+    { "id": "error-handling", "title": "Error handling", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [], "thresholds": "tool", "note": "No published standard; an empty catch block hides failures, so the tool counts them."}, "improve": {"action": "Replace empty catch blocks with handling that reports or recovers from the error.", "effort": "Small", "owner": "assistant"},
+      "basis": "{code.emptyCatch|noun:empty catch block hides:empty catch blocks hide} errors, so failures can pass without a trace. {code.todo|noun:TODO or FIXME note remains:TODO or FIXME notes remain} in the source.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "code.emptyCatch", "op": "==", "v": 0}]},
+        {"grade": "B", "all": [{"m": "code.emptyCatch", "op": "<=", "v": 3}]},
+        {"grade": "C", "all": [{"m": "code.emptyCatch", "op": "<=", "v": 10}]},
+        {"grade": "D", "all": []}
+      ] },
+    { "id": "security-signals", "title": "Security signals", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 3, "source": {"references": [], "thresholds": "tool", "note": "No single published standard; running shell commands and evaluating strings are the usual sources of command injection in Node tools, so the tool counts them for a person to review."}, "improve": {"action": "Replace shell commands with direct calls that take an argument list, and remove any use of eval or the Function constructor.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{code.evalUse|noun:use evaluates:uses evaluate} text as code, and {code.shellExec|noun:place runs:places run} a shell command. Each is a way for untrusted input to become a command, so each should be reviewed.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "code.evalUse", "op": "==", "v": 0}, {"m": "code.shellExec", "op": "==", "v": 0}]},
+        {"grade": "B", "all": [{"m": "code.evalUse", "op": "==", "v": 0}, {"m": "code.shellExec", "op": "<=", "v": 3}]},
+        {"grade": "C", "all": [{"m": "code.evalUse", "op": "==", "v": 0}]},
+        {"grade": "D", "all": []}
+      ],
+      "caps": [
+        {"when": {"m": "auditProd.high", "op": ">", "v": 0}, "max": "B", "why": "a high advisory in a production dependency"},
+        {"when": {"m": "auditProd.critical", "op": ">", "v": 0}, "max": "C", "why": "a critical advisory in a production dependency"}
+      ] },
+    { "id": "supply-chain", "title": "Supply chain", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 2, "source": {"references": [{"name": "OpenSSF Scorecard checks", "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md"}, {"name": "GitHub: secure use of Actions (pin to a full commit SHA)", "url": "https://docs.github.com/en/actions/reference/security/secure-use"}, {"name": "GitHub: Dependabot version updates", "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-version-updates"}], "thresholds": "partly", "note": "A lock file, an update tool and pinned build steps are from the references; how many separate the grades is this tool's."}, "improve": {"action": "Add Dependabot, pin GitHub Actions to commit SHAs, commit the lock file, and fix high or critical `npm audit` findings.", "effort": "Small", "owner": "assistant"},
+      "basis": "Dependency lock file committed: {files.lockfile|yes}. Automatic dependency updates (Dependabot) set up: {rootfiles.dependabot|yes}. {actions.pinnedToTag} of {actions.actionRefs} build steps use a movable version tag. [[`npm audit` reports {audit.total|noun:issue:issues} ({audit.critical} critical, {audit.high} high); {auditProd.total} of them in production dependencies.]]",
+      "rules": [
+        {"grade": "A", "all": [{"m": "files.lockfile", "op": "==", "v": 1}, {"m": "rootfiles.dependabot", "op": "==", "v": 1}, {"m": "actions.pinnedToTag", "op": "==", "v": 0}]},
+        {"grade": "B", "all": [{"m": "files.lockfile", "op": "==", "v": 1}], "any": [{"m": "rootfiles.dependabot", "op": "==", "v": 1}, {"m": "actions.pinnedToTag", "op": "==", "v": 0}]},
+        {"grade": "C", "all": []}
+      ],
+      "caps": [
+        {"when": {"m": "audit.critical", "op": ">", "v": 0}, "max": "C", "why": "`npm audit` reports a critical finding"},
+        {"when": {"m": "auditProd.high", "op": ">", "v": 0}, "max": "C+", "why": "`npm audit --omit=dev` reports a high finding in a production dependency"}
+      ] },
+    { "id": "ci", "title": "CI and delivery", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 2, "source": {"references": [{"name": "DORA: test automation", "url": "https://dora.dev/capabilities/test-automation/"}, {"name": "DORA: continuous delivery", "url": "https://dora.dev/capabilities/continuous-delivery/"}], "thresholds": "partly", "note": "Running tests on every change is from the references; the full checklist is this tool's."}, "improve": {"action": "Add a workflow that runs the tests, the linter and a dependency check on every pull request.", "effort": "Small", "owner": "assistant"},
+      "basis": "{actions.workflows|noun:automated workflow runs:automated workflows run} on GitHub. They include: tests {ci.testInCi|yes}, lint {ci.lintInCi|yes}, dependency or code scan {ci.auditInCi|yes}, secret scan {ci.secretScanInCi|yes}. Approval rules and branch protection are GitHub settings and are not checked here.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "ci.testInCi", "op": ">", "v": 0}, {"m": "ci.lintInCi", "op": ">", "v": 0}, {"m": "ci.auditInCi", "op": ">", "v": 0}, {"m": "actions.pinnedToTag", "op": "==", "v": 0}]},
+        {"grade": "B", "all": [{"m": "ci.testInCi", "op": ">", "v": 0}], "any": [{"m": "ci.lintInCi", "op": ">", "v": 0}, {"m": "ci.auditInCi", "op": ">", "v": 0}]},
+        {"grade": "C", "all": [{"m": "ci.testInCi", "op": ">", "v": 0}]},
+        {"grade": "D", "all": [{"m": "actions.workflows", "op": "==", "v": 0}], "basis": "No automated workflows (GitHub Actions) are set up, so nothing runs the tests or checks when code changes."},
+        {"grade": "D", "all": []}
+      ] }
+  ]
+}

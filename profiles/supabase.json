@@ -1,0 +1,44 @@
+{
+  "name": "supabase",
+  "version": "0.1.0",
+  "description": "A Supabase/Postgres schema kept as SQL migrations in supabase/migrations. Combine with an app profile: --profile node-react,supabase.",
+  "collectors": [
+    { "id": "pattern-count", "as": "db", "scope": "root", "options": {
+      "include": ["supabase/migrations/*.sql"],
+      "patterns": {
+        "tables": { "regex": "create\\s+table\\s", "flags": "i" },
+        "rlsTables": { "regex": "enable\\s+row\\s+level\\s+security", "flags": "i" },
+        "policies": { "regex": "create\\s+policy\\s", "flags": "i" },
+        "definerFunctions": { "regex": "security\\s+definer", "flags": "i" },
+        "searchPathSettings": { "regex": "set\\s+search_path", "flags": "i" },
+        "indexes": { "regex": "create\\s+(unique\\s+)?index\\s", "flags": "i" },
+        "functions": { "regex": "create\\s+(or\\s+replace\\s+)?function\\s", "flags": "i" }
+      } } },
+    { "id": "file-presence", "as": "dbfiles", "scope": "root", "options": { "checks": {
+      "migrations": ["supabase/migrations/*.sql"],
+      "localConfig": ["supabase/config.toml"],
+      "seed": ["supabase/seed.sql", "supabase/seed/**"]
+    } } }
+  ],
+  "derived": [
+    { "name": "db.rlsCoverage", "ratio": ["db.rlsTables", "db.tables"] },
+    { "name": "db.searchPathCoverage", "ratio": ["db.searchPathSettings", "db.definerFunctions"] }
+  ],
+  "areas": [
+    { "id": "database", "title": "Database and migrations", "kind": "measured", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "Supabase: Row Level Security", "url": "https://supabase.com/docs/guides/database/row-level-security"}, {"name": "Supabase: securing your API", "url": "https://supabase.com/docs/guides/api/hardening-data-api"}, {"name": "PostgreSQL: writing SECURITY DEFINER functions safely", "url": "https://www.postgresql.org/docs/current/sql-createfunction.html"}], "thresholds": "partly", "note": "Row-level security on every exposed table and a fixed search path on elevated-rights functions are from the references; the grade cut-offs are this tool's."}, "improve": {"action": "Add a local Supabase config (`supabase/config.toml`) and seed data, so the database can run on a developer machine and in tests.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{db.tables} tables, with row-level security turned on for {db.rlsTables}. {db.policies} access rules, {db.definerFunctions} functions that run with elevated rights ({db.searchPathSettings} safe search-path settings), {db.indexes} indexes. These are text counts and do not prove that every rule is correct.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "db.rlsCoverage", "op": ">=", "v": 1 }, { "m": "db.searchPathCoverage", "op": ">=", "v": 1 }, { "m": "dbfiles.localConfig", "op": "==", "v": 1 }, { "m": "dbfiles.seed", "op": "==", "v": 1 }] },
+        { "grade": "B+", "all": [{ "m": "db.rlsCoverage", "op": ">=", "v": 1 }, { "m": "db.searchPathCoverage", "op": ">=", "v": 1 }] },
+        { "grade": "C", "all": [{ "m": "db.rlsCoverage", "op": ">=", "v": 1 }] },
+        { "grade": "D", "all": [] }
+      ] },
+    { "id": "local-dev", "title": "Local development", "kind": "measured", "group": "Architecture and structure", "weight": 2, "source": {"references": [], "thresholds": "tool", "note": "No single published standard; being able to run the database locally is common practice and is this tool's own check."}, "improve": {"action": "Add a local Supabase config (`supabase/config.toml`) and seed data, so the database can run on a developer machine and in tests.", "effort": "Medium", "owner": "engineer"},
+      "basis": "A local database setup (Supabase config) exists: {dbfiles.localConfig|yes}. Seed data exists: {dbfiles.seed|yes}. Without them developers and tests cannot run the database, so the security rules and SQL logic never run in tests.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "dbfiles.localConfig", "op": "==", "v": 1}, {"m": "dbfiles.seed", "op": "==", "v": 1}]},
+        {"grade": "B", "all": [{"m": "dbfiles.localConfig", "op": "==", "v": 1}]},
+        {"grade": "C", "all": []}
+      ] }
+  ]
+}

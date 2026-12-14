@@ -1,0 +1,150 @@
+{
+  "name": "terraform-aws",
+  "version": "0.1.0",
+  "description": "A Terraform repository for AWS, with Lambda sources next to it (lambda/*).",
+  "collectors": [
+    { "id": "tf-structure", "as": "structure" },
+    { "id": "tf-iam", "as": "iam" },
+    { "id": "lambda-inventory", "as": "lambdas", "options": { "dir": "lambda" } },
+    { "id": "pattern-count", "as": "obs", "options": {
+      "include": ["*.tf"],
+      "patterns": {
+        "alarms": "resource\\s+\"aws_cloudwatch_metric_alarm\"",
+        "logGroups": "resource\\s+\"aws_cloudwatch_log_group\"",
+        "retention": "retention_in_days",
+        "tracing": "tracing_config",
+        "deadLetter": "dead_letter_config",
+        "budgets": "aws_budgets_budget",
+        "kmsKeys": "resource\\s+\"aws_kms_key\"",
+        "waf": "aws_wafv2_web_acl"
+      } } },
+    { "id": "file-presence", "as": "rootfiles", "options": { "checks": {
+      "dependabot": [".github/dependabot.yml", ".github/dependabot.yaml"],
+      "codeowners": [".github/CODEOWNERS", "CODEOWNERS"],
+      "prTemplate": [".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md"],
+      "readme": ["README.md"],
+      "claudeMd": ["CLAUDE.md", "AGENTS.md"]
+    } } },
+    { "id": "workflow-actions", "as": "actions" },
+    { "id": "pattern-count", "as": "ci", "options": {
+      "include": [".github/workflows/*.{yml,yaml}"],
+      "patterns": {
+        "planInCi": "terraform plan",
+        "applyInCi": "terraform apply",
+        "fmtInCi": "terraform fmt",
+        "validateInCi": "terraform validate",
+        "staticScanInCi": "tflint|checkov|tfsec|trivy|terrascan|conftest",
+        "lambdaTestsInCi": "node --test|npm (run )?test"
+      } } },
+    { "id": "repo-layout", "as": "layout", "options": { "unwantedTracked": ["**/*.zip", "**/*.code-workspace", "**/*.tfstate", "**/*.tfstate.*"] } },
+
+    { "id": "command", "as": "fmt", "options": { "command": "terraform", "args": ["fmt", "-check", "-recursive"] } },
+    { "id": "command", "as": "lambdatests", "options": {
+      "command": "node", "args": ["--test", "\"lambda/**/*.test.mjs\""],
+      "extract": { "passed": { "regex": "^# pass (\\d+)" }, "failed": { "regex": "^# fail (\\d+)", "default": 0 } } } }
+  ],
+  "derived": [
+    { "name": "lambdas.untestedShare", "ratio": ["lambdas.lambdasWithoutTests", "lambdas.lambdas"] },
+    { "name": "structure.zipShare", "ratio": ["structure.lambdaZipsBuiltByTerraform", "lambdas.lambdas"] },
+    { "name": "obs.alarmsPerLambda", "ratio": ["obs.alarms", "lambdas.lambdas"] }
+  ],
+  "areas": [
+    { "id": "validity", "title": "Validity and formatting", "kind": "measured", "group": "Code quality and tests", "weight": 1, "source": {"references": [{"name": "Terraform: dependency lock file", "url": "https://developer.hashicorp.com/terraform/language/files/dependency-lock"}], "thresholds": "partly", "note": "Committing the provider lock file is from HashiCorp's documentation; the formatting check is this tool's addition."}, "improve": {"action": "Run `terraform fmt` and commit the provider lock file.", "effort": "Small", "owner": "assistant"},
+      "basis": "The automatic formatting check {fmt.exitCode|ok}. The provider lock file is committed: {structure.lockfile|yes}. `terraform validate` is not run by this tool yet.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "fmt.exitCode", "op": "==", "v": 0 }, { "m": "structure.lockfile", "op": "==", "v": 1 }] },
+        { "grade": "C", "all": [] }
+      ] },
+
+    { "id": "tests", "title": "Tests", "kind": "measured", "group": "Code quality and tests", "weight": 2, "source": {"references": [{"name": "DORA: test automation", "url": "https://dora.dev/capabilities/test-automation/"}], "thresholds": "tool", "note": "DORA supports automated tests; the share of functions that must have them is this tool's."}, "improve": {"action": "Add tests for the Lambdas that have none, starting with the ones that delete data or check logins.", "effort": "Medium", "owner": "engineer"},
+      "basis": "Automated tests exist for {lambdas.lambdasWithTests} of {lambdas.lambdas} Lambda functions. Together the functions hold {lambdas.lambdaLines} lines of code. Whether the tests cover enough is not measured.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "lambdas.untestedShare", "op": "==", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "lambdas.untestedShare", "op": "<=", "v": 0.15 }] },
+        { "grade": "C+", "all": [{ "m": "lambdas.untestedShare", "op": "<=", "v": 0.35 }] },
+        { "grade": "C", "all": [{ "m": "lambdas.untestedShare", "op": "<=", "v": 0.6 }] },
+        { "grade": "C-", "all": [{ "m": "lambdas.untestedShare", "op": "<=", "v": 0.9 }] },
+        { "grade": "D", "all": [] }
+      ],
+      "caps": [{ "when": { "m": "lambdatests.failed", "op": ">", "v": 0 }, "max": "D", "why": "Lambda tests fail" }] },
+
+    { "id": "iam", "title": "IAM and least privilege", "kind": "measured", "group": "Security, delivery and operations", "weight": 3, "source": {"references": [{"name": "AWS: IAM security best practices", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"}, {"name": "AWS Well-Architected: grant least privilege access", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_permissions_least_privileges.html"}], "thresholds": "partly", "note": "Least privilege is from AWS; counting wildcards and administrator roles is this tool's way of checking it."}, "improve": {"action": "Replace the administrator deploy role with a scoped one, or require a reviewer before apply.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{iam.iamRoles} access roles are defined. An administrator-level role is mentioned {iam.adminPolicy|noun:time:times}. Wildcards: {iam.actionWildcard} in actions, {iam.resourceWildcard} in resources, {iam.principalWildcard} in principals. Wildcards inside deny rules or read-only lookups are normal; each match is listed in the scorecard file.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "iam.adminPolicy", "op": "==", "v": 0 }, { "m": "iam.actionWildcard", "op": "==", "v": 0 }] },
+        { "grade": "B+", "all": [{ "m": "iam.actionWildcard", "op": "==", "v": 0 }] },
+        { "grade": "C", "all": [] }
+      ],
+      "caps": [{ "when": { "m": "iam.adminPolicy", "op": ">", "v": 0 }, "max": "B-", "why": "an administrator role is named in the repo" }] },
+
+    { "id": "code-infra-coupling", "title": "Code and infrastructure coupling", "kind": "measured", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "DORA: loosely coupled teams and architecture", "url": "https://dora.dev/capabilities/loosely-coupled-teams/"}, {"name": "DORA: deployment automation", "url": "https://dora.dev/capabilities/deployment-automation/"}], "thresholds": "partly", "note": "Independent deployment is from DORA; the share of functions packaged by Terraform is this tool's measure."}, "improve": {"action": "Deploy Lambda code from its own pipeline instead of through the infrastructure apply.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{structure.lambdaZipsBuiltByTerraform} of {lambdas.lambdas} Lambda functions are packaged by Terraform, so changing their code means running the whole infrastructure pipeline.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "structure.zipShare", "op": "==", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "structure.zipShare", "op": "<=", "v": 0.25 }] },
+        { "grade": "C", "all": [{ "m": "structure.zipShare", "op": "<=", "v": 0.5 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "ci", "title": "CI and delivery", "kind": "measured", "group": "Security, delivery and operations", "weight": 2, "source": {"references": [{"name": "DORA: continuous delivery", "url": "https://dora.dev/capabilities/continuous-delivery/"}, {"name": "DORA: deployment automation", "url": "https://dora.dev/capabilities/deployment-automation/"}], "thresholds": "partly", "note": "Automated plan and apply are from the references; the full checklist is this tool's."}, "improve": {"action": "Add tflint and checkov to the pipeline, post the plan on pull requests, and pin Actions to commit SHAs.", "effort": "Small", "owner": "engineer"},
+      "basis": "{actions.workflows|noun:workflow:workflows} on GitHub. Plan {ci.planInCi|yes}, apply {ci.applyInCi|yes}, format check {ci.fmtInCi|yes}, validate {ci.validateInCi|yes}, security scan (tflint or checkov) {ci.staticScanInCi|yes}, Lambda tests {ci.lambdaTestsInCi|yes}. {actions.pinnedToTag} of {actions.actionRefs} build steps use a movable version tag. Approval gates and drift detection are not checked.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "ci.planInCi", "op": ">", "v": 0 }, { "m": "ci.fmtInCi", "op": ">", "v": 0 }, { "m": "ci.validateInCi", "op": ">", "v": 0 }, { "m": "ci.staticScanInCi", "op": ">", "v": 0 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }, { "m": "actions.environments", "op": ">=", "v": 2 }] },
+        { "grade": "B", "all": [{ "m": "ci.planInCi", "op": ">", "v": 0 }, { "m": "ci.fmtInCi", "op": ">", "v": 0 }, { "m": "ci.staticScanInCi", "op": ">", "v": 0 }] },
+        { "grade": "C+", "all": [{ "m": "ci.planInCi", "op": ">", "v": 0 }, { "m": "ci.fmtInCi", "op": ">", "v": 0 }] },
+        { "grade": "C", "all": [{ "m": "ci.planInCi", "op": ">", "v": 0 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "supply-chain", "title": "Supply chain", "kind": "measured", "group": "Security, delivery and operations", "weight": 2, "source": {"references": [{"name": "OpenSSF Scorecard checks", "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md"}, {"name": "GitHub: secure use of Actions (pin to a full commit SHA)", "url": "https://docs.github.com/en/actions/reference/security/secure-use"}, {"name": "GitHub: Dependabot version updates", "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-version-updates"}, {"name": "Terraform: dependency lock file", "url": "https://developer.hashicorp.com/terraform/language/files/dependency-lock"}], "thresholds": "partly", "note": "Pinning, update tools and a lock file are from the references; the cut-offs are this tool's."}, "improve": {"action": "Add Dependabot and pin GitHub Actions to commit SHAs.", "effort": "Small", "owner": "assistant"},
+      "basis": "Automatic dependency updates (Dependabot) set up: {rootfiles.dependabot|yes}. {actions.pinnedToTag} of {actions.actionRefs} build steps use a movable version tag. The provider lock file is committed: {structure.lockfile|yes}.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }, { "m": "structure.lockfile", "op": "==", "v": 1 }] },
+        { "grade": "B", "all": [{ "m": "structure.lockfile", "op": "==", "v": 1 }], "any": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
+        { "grade": "C+", "all": [{ "m": "structure.lockfile", "op": "==", "v": 1 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "observability", "title": "Observability", "kind": "measured", "group": "Security, delivery and operations", "weight": 2, "source": {"references": [{"name": "AWS Lambda: errors and retries for asynchronous invocation", "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html"}, {"name": "AWS Well-Architected Framework pillars", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html"}], "thresholds": "partly", "note": "Dead-letter handling is from the AWS Lambda documentation and monitoring from the Well-Architected Framework; the alarm ratio is this tool's."}, "improve": {"action": "Add alarms for Lambda errors and failed scheduled jobs, dead-letter queues, and a budget alert.", "effort": "Small", "owner": "engineer"},
+      "basis": "{obs.alarms|noun:alarm:alarms} for {lambdas.lambdas} Lambda functions. {obs.logGroups} log groups, {obs.retention} with a retention period. Dead-letter queues: {obs.deadLetter|yes}. Tracing: {obs.tracing|yes}. Budget alerts: {obs.budgets|yes}.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "obs.alarmsPerLambda", "op": ">=", "v": 1 }, { "m": "obs.deadLetter", "op": ">", "v": 0 }, { "m": "obs.budgets", "op": ">", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "obs.alarmsPerLambda", "op": ">=", "v": 0.5 }] },
+        { "grade": "C", "all": [{ "m": "obs.alarms", "op": ">=", "v": 1 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "environments", "title": "Environments", "kind": "measured", "group": "Architecture and structure", "weight": 3, "source": {"references": [{"name": "The Twelve-Factor App: dev/prod parity", "url": "https://12factor.net/dev-prod-parity"}], "thresholds": "partly", "note": "Keeping environments similar and having one to test in first is from the reference; the cut-off is this tool's."}, "improve": {"action": "Add a second environment (variables, state and pipeline) to try changes before production.", "effort": "Large", "owner": "engineer"},
+      "basis": "{structure.trackedTfvars|noun:settings file:settings files} and {actions.environments|noun:deploy environment:deploy environments}. With one of each, every change is planned and applied against the only environment.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "structure.trackedTfvars", "op": ">=", "v": 2 }, { "m": "actions.environments", "op": ">=", "v": 2 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "structure", "title": "Repository structure", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets how many modules a repository needs; this is the tool's own checklist."}, "improve": {"action": "Group related resources into modules and remove files Terraform does not use.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{structure.tfFiles} Terraform files with {structure.resources} resources and {structure.modules|noun:module:modules}. {layout.trackedUnwanted|noun:file:files} in git that do not belong there.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "structure.modules", "op": ">=", "v": 3 }, { "m": "layout.trackedUnwanted", "op": "==", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "structure.modules", "op": ">=", "v": 1 }] },
+        { "grade": "C", "all": [] }
+      ] },
+
+    { "id": "documentation", "title": "Documentation", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets which files a repository must have; this is the tool's own checklist."}, "improve": {"action": "Add a CLAUDE.md or AGENTS.md, a pull request template and a CODEOWNERS file.", "effort": "Small", "owner": "assistant"},
+      "basis": "README: {rootfiles.readme|yes}. Instructions for AI assistants (CLAUDE.md or AGENTS.md): {rootfiles.claudeMd|yes}. Pull request template: {rootfiles.prTemplate|yes}. Code owners file: {rootfiles.codeowners|yes}.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1 }, { "m": "rootfiles.prTemplate", "op": "==", "v": 1 }, { "m": "rootfiles.codeowners", "op": "==", "v": 1 }] },
+        { "grade": "B+", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1 }] },
+        { "grade": "B", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "security-design", "title": "Security design", "kind": "judged", "group": "Security, delivery and operations", "weight": 3, "source": {"references": [{"name": "AWS Well-Architected Framework pillars", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html"}, {"name": "AWS Well-Architected: grant least privilege access", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_permissions_least_privileges.html"}], "thresholds": "partly", "note": "The security pillar of the AWS Well-Architected Framework; the questions are this tool's."}, "prompt": "infra-security-design", "evidence": {"sources": [{"scope": "root", "globs": ["files.tf", "malware.tf", "audit.tf", "uploads.tf", "dns.tf"], "maxFiles": 5, "maxChars": 9000}, {"scope": "root", "globs": ["README.md"], "maxFiles": 1, "maxChars": 6000}]},
+      "question": "Are data stores private, encrypted and versioned? Is access logged, are secrets kept out of code, and is the public surface limited and throttled?" },
+    { "id": "architecture", "title": "Architecture", "kind": "judged", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "DORA: loosely coupled teams and architecture", "url": "https://dora.dev/capabilities/loosely-coupled-teams/"}, {"name": "The Twelve-Factor App: dev/prod parity", "url": "https://12factor.net/dev-prod-parity"}], "thresholds": "partly", "note": "Independent deployment and environment parity are from the references; the questions are this tool's."}, "prompt": "infra-architecture", "evidence": {"sources": [{"scope": "root", "globs": ["README.md"], "maxFiles": 1, "maxChars": 9000}, {"scope": "root", "globs": ["ui.tf", "waitlist.tf", "variables.tf"], "maxFiles": 3, "maxChars": 6000}, {"scope": "root", "globs": [".github/workflows/*.yml"], "maxFiles": 2, "maxChars": 5000}]},
+      "question": "How are the pieces divided and connected, and what would a second environment or a second team require changing?" },
+    { "id": "scalability", "title": "Scalability", "kind": "judged", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "AWS Well-Architected Framework pillars", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html"}], "thresholds": "partly", "note": "The performance efficiency pillar of the AWS Well-Architected Framework; the questions are this tool's."}, "prompt": "infra-scalability", "evidence": {"sources": [{"scope": "root", "globs": ["ui.tf", "waitlist.tf", "train-fares.tf", "cv-parse.tf", "course-suggest.tf"], "maxFiles": 5, "maxChars": 5000}, {"scope": "root", "globs": ["lambda/*/index.mjs"], "order": "largest", "maxFiles": 2, "maxChars": 5000}]},
+      "question": "Which parts are managed and elastic, and which have a fixed cap (batch windows, shared database, unthrottled third-party calls)?" },
+    { "id": "reliability", "title": "Reliability and recovery", "kind": "judged", "group": "Security, delivery and operations", "weight": 3, "source": {"references": [{"name": "AWS Lambda: errors and retries for asynchronous invocation", "url": "https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html"}, {"name": "AWS Well-Architected Framework pillars", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html"}], "thresholds": "partly", "note": "Retries and dead-letter handling are from the AWS Lambda documentation; the reliability pillar is from the Well-Architected Framework."}, "prompt": "infra-reliability", "evidence": {"sources": [{"scope": "root", "globs": ["audit.tf", "account-cleanup.tf", "malware.tf", "waitlist.tf", "train-fares.tf"], "maxFiles": 5, "maxChars": 6000}, {"scope": "root", "globs": [".github/workflows/*.yml", "README.md"], "maxFiles": 2, "maxChars": 6000}]},
+      "question": "What happens on a partial failure or a bad release: retries, dead-letter queues, rollback, restore of state and data, manual steps outside code?" }
+  ]
+}

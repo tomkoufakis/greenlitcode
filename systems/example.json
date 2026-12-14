@@ -1,0 +1,135 @@
+{
+  "name": "example",
+  "version": "0.1.0",
+  "description": "Example system manifest: a web app (with SQL migrations) and the infrastructure repository that calls its database. Copy it, rename the repos, and keep your real manifest outside this repository. Paths are relative to this file.",
+  "repos": [
+    {
+      "key": "web",
+      "path": "../../my-web-app",
+      "appDir": "app",
+      "profiles": [
+        "node-react",
+        "supabase"
+      ]
+    },
+    {
+      "key": "infra",
+      "path": "../../my-infrastructure",
+      "profiles": [
+        "terraform-aws"
+      ]
+    }
+  ],
+  "contract": {
+    "provider": {
+      "repo": "web",
+      "sql": [
+        "supabase/migrations/*.sql"
+      ]
+    },
+    "consumers": [
+      {
+        "repo": "infra",
+        "include": [
+          "lambda/**/*.mjs"
+        ],
+        "exclude": [
+          "**/*.test.mjs",
+          "**/node_modules/**"
+        ]
+      }
+    ],
+    "ignore": [],
+    "ci": {
+      "repo": "web",
+      "pattern": "supabase (db push|migration)|psql|migrate"
+    },
+    "types": {
+      "repo": "web",
+      "glob": "**/database.types.ts"
+    }
+  },
+  "areas": [
+    {
+      "id": "database-contract",
+      "title": "Database contract between repos",
+      "kind": "measured",
+      "basis": "{contract.consumerRefs} database names are used across repos and {contract.providerNames} are defined by the provider; {contract.unresolved} used names have no definition. Provider CI applies or checks migrations: {contract.ciAppliesMigrations}; generated types shared: {contract.generatedTypes} (1 = yes). Only names are compared, not columns or arguments.",
+      "rules": [
+        {
+          "grade": "A",
+          "all": [
+            {
+              "m": "contract.unresolved",
+              "op": "==",
+              "v": 0
+            },
+            {
+              "m": "contract.ciAppliesMigrations",
+              "op": "==",
+              "v": 1
+            },
+            {
+              "m": "contract.generatedTypes",
+              "op": "==",
+              "v": 1
+            }
+          ]
+        },
+        {
+          "grade": "B",
+          "all": [
+            {
+              "m": "contract.unresolved",
+              "op": "==",
+              "v": 0
+            },
+            {
+              "m": "contract.ciAppliesMigrations",
+              "op": "==",
+              "v": 1
+            }
+          ]
+        },
+        {
+          "grade": "C",
+          "all": [
+            {
+              "m": "contract.unresolved",
+              "op": "==",
+              "v": 0
+            }
+          ],
+          "any": [
+            {
+              "m": "contract.ciAppliesMigrations",
+              "op": "==",
+              "v": 1
+            },
+            {
+              "m": "contract.generatedTypes",
+              "op": "==",
+              "v": 1
+            }
+          ]
+        },
+        {
+          "grade": "D",
+          "all": []
+        }
+      ]
+    },
+    {
+      "id": "system-architecture",
+      "title": "System architecture",
+      "kind": "judged",
+      "question": "How do the repos depend on each other at runtime and at deploy time, and can each ship alone?"
+    },
+    {
+      "id": "system-scalability",
+      "title": "System scalability",
+      "kind": "judged",
+      "question": "What is the shared bottleneck across the repos?"
+    }
+  ]
+}

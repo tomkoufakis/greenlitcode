@@ -1,0 +1,236 @@
+{
+  "name": "node-react",
+  "version": "0.1.0",
+  "description": "A Node/TypeScript web app (React, Vite). Pass --app-dir when the app lives in a sub-folder; CI and repo-level files are always read from the repo root.",
+  "collectors": [
+    { "id": "source-size", "as": "size", "options": { "include": ["src/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}", "src/test/**"], "hard": 400, "soft": 250 } },
+    { "id": "source-size", "as": "testsize", "options": { "include": ["src/**/*.test.{ts,tsx}"], "hard": 400, "soft": 250 } },
+    { "id": "pattern-count", "as": "code", "options": {
+      "include": ["src/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}", "src/test/**"],
+      "patterns": {
+        "any": ":\\s*any\\b|\\bas any\\b",
+        "tsIgnore": "@ts-(ignore|expect-error|nocheck)",
+        "nonNull": "[\\w)\\]]!(?=[.),;\\]])",
+        "eslintDisable": "eslint-disable",
+        "consoleCalls": "console\\.(log|warn|error|info|debug)\\(",
+        "inlineStyles": "style=\\{\\{",
+        "dangerousHtml": "dangerouslySetInnerHTML",
+        "ariaAttrs": "\\baria-[a-z]+=",
+        "rawFetch": "\\bfetch\\("
+      } } },
+    { "id": "pattern-count", "as": "deps", "options": {
+      "include": ["package.json"],
+      "patterns": {
+        "queryLib": "\"(@tanstack/react-query|swr|react-query)\"",
+        "a11yTool": "\"(jest-axe|vitest-axe|axe-core|@axe-core/[a-z-]+|pa11y|@playwright/test)\""
+      } } },
+    { "id": "nginx-headers", "as": "headers" },
+    { "id": "pattern-count", "as": "datastore", "options": {
+      "include": ["src/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}", "src/test/**"],
+      "patterns": { "directCalls": "\\b(?:supabase|firebase|prisma)\\s*\\.\\s*(?:from|rpc|auth|storage|functions|collection|doc|query)\\b" } } },
+    { "id": "pattern-count", "as": "uilayer", "options": {
+      "include": ["src/{screens,components,pages,views,app}/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}"],
+      "patterns": {
+        "directCalls": "\\b(?:supabase|firebase|prisma)\\s*\\.\\s*(?:from|rpc|auth|storage|functions|collection|doc|query)\\b",
+        "clientImports": "from ['\"](?:(?:\\.\\.?/)+|@/)(?:[\\w-]+/)*(?:supabase|firebase|database|db|prisma)['\"]" } } },
+    { "id": "file-presence", "as": "files", "options": { "checks": {
+      "eslintConfig": ["eslint.config.*", ".eslintrc", ".eslintrc.*"],
+      "prettier": [".prettierrc", ".prettierrc.*", "prettier.config.*"]
+    } } },
+    { "id": "file-presence", "as": "rootfiles", "scope": "root", "options": { "checks": {
+      "dependabot": [".github/dependabot.yml", ".github/dependabot.yaml"],
+      "codeowners": [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"],
+      "prTemplate": [".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md", ".github/PULL_REQUEST_TEMPLATE/*"],
+      "readme": ["README.md"],
+      "claudeMd": ["CLAUDE.md", "AGENTS.md"]
+    } } },
+    { "id": "workflow-actions", "as": "actions", "scope": "root" },
+    {"id": "pattern-count", "as": "mock", "options": {"include": ["src/{screens,components,pages,views,app}/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}"], "patterns": {"demoImports": "from ['\"](?:(?:\\.\\.?/)+|@/)(?:[\\w-]+/)*(?:mock|demo|fixtures?|sample)[\\w.-]*['\"]"}}},
+    {"id": "pattern-count", "as": "i18n", "options": {"include": ["package.json"], "patterns": {"lib": "\"(?:i18next|react-i18next|react-intl|@formatjs/[a-z-]+|@lingui/[a-z-]+|vue-i18n|next-intl)\""}}},
+    {"id": "file-presence", "as": "locales", "options": {"checks": {"files": ["**/{locales,locale,i18n,translations,lang}/**/*.{json,po,xlf,yml,yaml,ts}"]}}},
+    { "id": "pattern-count", "as": "ci", "scope": "root", "options": {
+      "include": [".github/workflows/*.{yml,yaml}"],
+      "patterns": {
+        "testInCi": "npm (run )?test|vitest|node --test|\\bjest\\b",
+        "typecheckInCi": "\\btsc\\b",
+        "lintInCi": "eslint|npm run lint",
+        "buildInCi": "npm run build|docker/build-push-action|docker build",
+        "auditInCi": "npm audit|audit-ci|semgrep|codeql|trivy|snyk",
+        "secretScanInCi": "gitleaks|trufflehog"
+      } } },
+    { "id": "repo-layout", "as": "layout", "scope": "root", "options": { "unwantedTracked": ["**/*.zip", "**/*.code-workspace"] } },
+
+    { "id": "bundle-size", "as": "bundle", "options": { "outDir": "dist", "entry": "index.html" } },
+    { "id": "command", "as": "tsc", "options": { "command": "npx", "args": ["tsc", "-b"] } },
+    { "id": "command", "as": "tests", "options": {
+      "command": "npm", "args": ["run", "test:coverage"],
+      "extract": {
+        "passed": { "regex": "Tests\\s+(?:\\d+ failed \\| )?(\\d+) passed" },
+        "failed": { "regex": "Tests\\s+(\\d+) failed", "default": 0 },
+        "statements": { "regex": "Statements\\s*:\\s*([\\d.]+)%" },
+        "branches": { "regex": "Branches\\s*:\\s*([\\d.]+)%" },
+        "functions": { "regex": "Functions\\s*:\\s*([\\d.]+)%" },
+        "lines": { "regex": "Lines\\s*:\\s*([\\d.]+)%" }
+      } } },
+    { "id": "command", "as": "audit", "options": { "command": "npm", "args": ["audit", "--json"], "extract": {
+      "critical": { "json": "metadata.vulnerabilities.critical" }, "high": { "json": "metadata.vulnerabilities.high" }, "total": { "json": "metadata.vulnerabilities.total" } } } },
+    { "id": "command", "as": "auditProd", "options": { "command": "npm", "args": ["audit", "--omit=dev", "--json"], "extract": {
+      "critical": { "json": "metadata.vulnerabilities.critical" }, "high": { "json": "metadata.vulnerabilities.high" }, "total": { "json": "metadata.vulnerabilities.total" } } } }
+  ],
+
+  "areas": [
+    { "id": "type-safety", "title": "Type safety", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [{"name": "TypeScript: the strict option", "url": "https://www.typescriptlang.org/tsconfig/strict.html"}], "thresholds": "tool", "note": "The reference supports strict typing; the counts that separate the grades are this tool's."}, "improve": {"action": "Remove `any`, `@ts-ignore` and non-null (`!`) assertions, replacing them with proper types or checks.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{code.any|noun:use of `any`:uses of `any`}, {code.tsIgnore|noun:suppressed type error (`@ts-ignore`):suppressed type errors (`@ts-ignore`)} and {code.nonNull|noun:non-null assertion (`!`):non-null assertions (`!`)} across {size.files} source files. Each one lets a mistake past the compiler, so fewer is better.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "code.any", "op": "==", "v": 0 }, { "m": "code.tsIgnore", "op": "==", "v": 0 }, { "m": "code.nonNull", "op": "<=", "v": 3 }] },
+        { "grade": "B", "all": [{ "m": "code.any", "op": "<=", "v": 5 }, { "m": "code.tsIgnore", "op": "<=", "v": 3 }] },
+        { "grade": "C", "all": [] }
+      ],
+      "caps": [{ "when": { "m": "tsc.exitCode", "op": "!=", "v": 0 }, "max": "C", "why": "the type check fails" }] },
+
+    { "id": "tests", "title": "Tests", "kind": "measured", "group": "Code quality", "weight": 3, "source": {"references": [{"name": "Google Testing Blog: Code Coverage Best Practices", "url": "https://testing.googleblog.com/2020/08/code-coverage-best-practices.html"}, {"name": "DORA: test automation", "url": "https://dora.dev/capabilities/test-automation/"}], "thresholds": "reference", "note": "Coverage cut-offs are Google's 60% acceptable, 75% commendable and 90% exemplary. Google says there is no ideal number; treat it as a signal."}, "improve": {"action": "Raise test coverage to 90% of lines (Google's \"exemplary\" level), and fix failing or flaky tests.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{tests.passed|noun:automated test passes:automated tests pass} and {tests.failed} fail, in {testsize.files} test files. Together they run {tests.lines|pct} of the lines and {tests.branches|pct} of the decision branches in the code. Google calls 60% acceptable, 75% commendable and 90% exemplary.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "tests.failed", "op": "==", "v": 0 }, { "m": "tests.lines", "op": ">=", "v": 90 }] },
+        { "grade": "B+", "all": [{ "m": "tests.failed", "op": "==", "v": 0 }, { "m": "tests.lines", "op": ">=", "v": 75 }] },
+        { "grade": "B", "all": [{ "m": "tests.failed", "op": "==", "v": 0 }, { "m": "tests.lines", "op": ">=", "v": 60 }] },
+        { "grade": "C", "all": [{ "m": "tests.failed", "op": "==", "v": 0 }] },
+        { "grade": "C-", "all": [{ "m": "tests.failed", "op": ">", "v": 0 }], "basis": "{tests.passed|noun:automated test passes:automated tests pass} but {tests.failed|noun:test fails:tests fail}. A failing or flaky test also stops coverage from being measured and blocks deploys that wait for the tests." },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "lint", "title": "Lint and conventions", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets a lint requirement; this is the tool's own checklist."}, "improve": {"action": "Add ESLint (with the TypeScript and React hooks rules) and a Prettier config, and run lint in CI.", "effort": "Small", "owner": "assistant"},
+      "basis": "Automatic code checks (ESLint) set up: {files.eslintConfig|yes}. Automatic formatting (Prettier) set up: {files.prettier|yes}. {code.eslintDisable|noun:place switches:places switch} a check off.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "files.eslintConfig", "op": "==", "v": 1 }, { "m": "files.prettier", "op": "==", "v": 1 }] },
+        { "grade": "B+", "all": [{ "m": "files.eslintConfig", "op": "==", "v": 1 }] },
+        { "grade": "C", "all": [] }
+      ] },
+
+    { "id": "file-size", "title": "File and component size", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets file-length limits; 400 and 250 lines are this tool's choice."}, "improve": {"action": "Split the largest files into smaller components and hooks.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{size.files} source files with {size.lines} lines in total. {size.overHard|noun:file is:files are} longer than {size.hardLimit} lines and {size.overSoftOnly} more are longer than {size.softLimit}. Long files are harder to read and to change safely. The largest: {@size:3}.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "size.overHard", "op": "==", "v": 0 }, { "m": "size.overSoftOnly", "op": "<=", "v": 2 }] },
+        { "grade": "B+", "all": [{ "m": "size.overHard", "op": "==", "v": 0 }, { "m": "size.overSoftOnly", "op": "<=", "v": 6 }] },
+        { "grade": "B", "all": [{ "m": "size.overHard", "op": "==", "v": 0 }] },
+        { "grade": "B-", "all": [{ "m": "size.overHard", "op": "<=", "v": 1 }] },
+        { "grade": "C+", "all": [{ "m": "size.overHard", "op": "<=", "v": 3 }] },
+        { "grade": "C", "all": [{ "m": "size.overHard", "op": "<=", "v": 6 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "supply-chain", "title": "Supply chain", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 2, "source": {"references": [{"name": "OpenSSF Scorecard checks", "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md"}, {"name": "GitHub: secure use of Actions (pin to a full commit SHA)", "url": "https://docs.github.com/en/actions/reference/security/secure-use"}, {"name": "GitHub: Dependabot version updates", "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-version-updates"}], "thresholds": "partly", "note": "Pinning Actions to a commit and using an update tool are from the references; how many of each separates the grades is this tool's."}, "improve": {"action": "Add Dependabot, pin GitHub Actions to commit SHAs, and fix high or critical `npm audit` findings.", "effort": "Small", "owner": "assistant"},
+      "basis": "Automatic dependency updates (Dependabot) set up: {rootfiles.dependabot|yes}. {actions.pinnedToTag} of {actions.actionRefs} build steps use a movable version tag instead of a fixed commit, so a changed upstream step would run unreviewed. [[`npm audit` reports {audit.total|noun:issue:issues} ({audit.critical} critical, {audit.high} high); {auditProd.total} of them in production dependencies.]]",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
+        { "grade": "B", "any": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
+        { "grade": "C", "all": [] }
+      ],
+      "caps": [
+        { "when": { "m": "audit.critical", "op": ">", "v": 0 }, "max": "C", "why": "`npm audit` reports a critical finding" },
+        { "when": { "m": "auditProd.high", "op": ">", "v": 0 }, "max": "C+", "why": "`npm audit --omit=dev` reports a high finding in a production dependency" }
+      ] },
+
+    { "id": "ci", "title": "CI and delivery", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 2, "source": {"references": [{"name": "DORA: test automation", "url": "https://dora.dev/capabilities/test-automation/"}, {"name": "DORA: continuous delivery", "url": "https://dora.dev/capabilities/continuous-delivery/"}], "thresholds": "partly", "note": "Running tests on every change is from the references; the full checklist is this tool's."}, "improve": {"action": "Run tests, type check, lint, build and a dependency scan in CI on every pull request.", "effort": "Small", "owner": "assistant"},
+      "basis": "{actions.workflows|noun:automated workflow runs:automated workflows run} on GitHub. They include: tests {ci.testInCi|yes}, type check {ci.typecheckInCi|yes}, lint {ci.lintInCi|yes}, build {ci.buildInCi|yes}, dependency or code scan {ci.auditInCi|yes}, secret scan {ci.secretScanInCi|yes}. Approval rules and branch protection are GitHub settings and are not checked here.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }, { "m": "ci.typecheckInCi", "op": ">", "v": 0 }, { "m": "ci.lintInCi", "op": ">", "v": 0 }, { "m": "ci.buildInCi", "op": ">", "v": 0 }, { "m": "ci.auditInCi", "op": ">", "v": 0 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
+        { "grade": "B+", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }, { "m": "ci.typecheckInCi", "op": ">", "v": 0 }, { "m": "ci.lintInCi", "op": ">", "v": 0 }, { "m": "ci.auditInCi", "op": ">", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }], "any": [{ "m": "ci.lintInCi", "op": ">", "v": 0 }, { "m": "ci.auditInCi", "op": ">", "v": 0 }] },
+        { "grade": "B-", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }, { "m": "ci.typecheckInCi", "op": ">", "v": 0 }] },
+        { "grade": "C", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "bundle-size", "title": "First-load size", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 1, "source": {"references": [{"name": "web.dev: Performance budgets 101", "url": "https://web.dev/articles/performance-budgets-101"}], "thresholds": "partly", "note": "170 kB compressed for everything loaded up front is web.dev's default starting budget; the B and C cut-offs are this tool's."}, "improve": {"action": "Reduce the JavaScript loaded on first visit (split large libraries, lazy-load heavy screens) and add a bundle-size check to CI.", "effort": "Medium", "owner": "engineer"},
+      "basis": "The first visit downloads {bundle.firstLoadFiles|noun:file:files} totalling {bundle.firstLoadKb} kB compressed ({bundle.firstLoadJsKb} kB of JavaScript and {bundle.firstLoadCssKb} kB of CSS). The app is split into {bundle.jsChunks} JavaScript files and the largest is {bundle.largestChunkKb} kB. web.dev suggests starting with a budget of 170 kB compressed for everything loaded up front.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "bundle.firstLoadKb", "op": "<=", "v": 170 }] },
+        { "grade": "B", "all": [{ "m": "bundle.firstLoadKb", "op": "<=", "v": 250 }] },
+        { "grade": "C", "all": [{ "m": "bundle.firstLoadKb", "op": "<=", "v": 400 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "coupling", "title": "Coupling to the data store", "kind": "measured", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "DORA: loosely coupled teams and architecture", "url": "https://dora.dev/capabilities/loosely-coupled-teams/"}], "thresholds": "tool", "note": "Loose coupling is from DORA; the file counts that separate the grades are this tool's."}, "improve": {"action": "Route database access through a small data layer, so screens and components do not call or import the database client directly.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{datastore.directCallsFiles|noun:file calls:files call} the database directly, and {uilayer.clientImportsFiles|noun:screen or component imports:screens and components import} the database client itself instead of going through a data layer. Changing the database means touching all of them.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "uilayer.clientImportsFiles", "op": "==", "v": 0 }, { "m": "uilayer.directCallsFiles", "op": "==", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "uilayer.clientImportsFiles", "op": "<=", "v": 2 }, { "m": "uilayer.directCallsFiles", "op": "<=", "v": 2 }] },
+        { "grade": "C", "all": [{ "m": "uilayer.clientImportsFiles", "op": "<=", "v": 8 }, { "m": "uilayer.directCallsFiles", "op": "<=", "v": 8 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "maintainability", "title": "Maintainability", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets these limits; demo data in product screens and styling written inline are this tool's own signals of code that is hard to change."}, "improve": {"action": "Move demo data out of the product screens (or label it clearly), and replace inline styles with the shared styles.", "effort": "Medium", "owner": "engineer"},
+      "basis": "{mock.demoImportsFiles|noun:screen or component renders:screens and components render} demo data from a mock file, and {code.inlineStyles|noun:inline style is:inline styles are} written in components instead of the shared styles. Demo data left in product screens can ship by mistake.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "code.inlineStyles", "op": "<=", "v": 10}, {"m": "mock.demoImportsFiles", "op": "==", "v": 0}]},
+        {"grade": "B", "all": [{"m": "code.inlineStyles", "op": "<=", "v": 30}, {"m": "mock.demoImportsFiles", "op": "<=", "v": 3}]},
+        {"grade": "C", "all": [{"m": "code.inlineStyles", "op": "<=", "v": 100}, {"m": "mock.demoImportsFiles", "op": "<=", "v": 15}]},
+        {"grade": "D", "all": []}
+      ] },
+
+    { "id": "i18n", "title": "Internationalisation", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "Whether an app needs several languages depends on its market, so the tool only checks whether a translation setup exists."}, "improve": {"action": "If the product serves more than one language, add a translation library and move text out of the components into language files.", "effort": "Large", "owner": "you"},
+      "basis": "A translation library is used: {i18n.lib|yes}. Language files found: {locales.files|yes}. Text written directly in components is not counted.",
+      "rules": [
+        {"grade": "A", "all": [{"m": "i18n.lib", "op": ">", "v": 0}, {"m": "locales.files", "op": ">", "v": 0}]},
+        {"grade": "N/A", "all": [], "note": "No translation library or language files found. Whether the product needs them depends on its market, so this is not graded."}
+      ] },
+
+    { "id": "app-security", "title": "Application security (static signals)", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 3, "source": {"references": [{"name": "OWASP Secure Headers Project", "url": "https://owasp.org/www-project-secure-headers-project/"}, {"name": "web.dev: security headers quick reference", "url": "https://web.dev/articles/security-headers"}], "thresholds": "partly", "note": "Security headers are from the references; the other signals are this tool's."}, "improve": {"action": "Send CSP and HSTS headers from the web server, and fix advisories in production dependencies.", "effort": "Small", "owner": "engineer"},
+      "basis": "{code.dangerousHtml|noun:place inserts:places insert} raw HTML into pages and {code.rawFetch|noun:direct network call is:direct network calls are} made outside the database client. Of the {headers.servers|noun:web server:web servers} in the config, {headers.serversWithCsp} send a content security policy and {headers.serversWithHsts} send the HTTPS-only header (HSTS). Who can see which data needs the judged review.",
+      "rules": [
+        { "grade": "A-", "all": [{ "m": "code.dangerousHtml", "op": "==", "v": 0 }, { "m": "headers.cspShare", "op": ">=", "v": 1 }, { "m": "headers.servers", "op": ">", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "code.dangerousHtml", "op": "==", "v": 0 }] },
+        { "grade": "C", "all": [] }
+      ],
+      "caps": [
+        { "when": { "m": "auditProd.high", "op": ">", "v": 0 }, "max": "B", "why": "a high advisory in a production dependency" },
+        { "when": { "m": "auditProd.critical", "op": ">", "v": 0 }, "max": "C", "why": "a critical advisory in a production dependency" }
+      ] },
+
+    { "id": "data-fetching", "title": "Data fetching", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [{"name": "React: You Might Not Need an Effect", "url": "https://react.dev/learn/you-might-not-need-an-effect"}], "thresholds": "partly", "note": "React's documentation points to libraries or frameworks for fetching because of caching and race conditions; the grade cut-offs are this tool's."}, "improve": {"action": "Use a query library such as TanStack Query, and show error states instead of empty lists.", "effort": "Medium", "owner": "engineer"},
+      "basis": "A data-fetching library (caching, retries, loading states) is used: {deps.queryLib|yes}. The code makes {code.consoleCalls} `console` calls, which often mean an error is logged but never shown to the user.",
+      "rules": [
+        { "grade": "B+", "all": [{ "m": "deps.queryLib", "op": ">", "v": 0 }] },
+        { "grade": "C+", "all": [] }
+      ] },
+
+    { "id": "accessibility", "title": "Accessibility", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [{"name": "axe-core: automated accessibility testing (WCAG 2.0, 2.1, 2.2)", "url": "https://github.com/dequelabs/axe-core"}], "thresholds": "reference", "note": "Automated checks find only part of the issues (Deque's own figure is about 57%), so the tool grades whether checks exist, not accessibility itself."}, "improve": {"action": "Add automated accessibility checks (axe) to the page tests, so accessibility can be graded.", "effort": "Small", "owner": "assistant"},
+      "basis": "Automated accessibility checks (such as axe) are set up: {deps.a11yTool|yes}. The code has {code.ariaAttrs} accessibility labels, but nothing tests them.",
+      "rules": [
+        { "grade": "A-", "all": [{ "m": "deps.a11yTool", "op": ">", "v": 0 }] },
+        { "grade": "N/A", "all": [], "note": "No automated accessibility tooling found, so nothing measures it. Not graded." }
+      ] },
+
+    { "id": "repo-structure", "title": "Repository structure", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard; this is the tool's own checklist."}, "improve": {"action": "Remove committed zip exports and editor workspace files, and delete stray folders beside the code.", "effort": "Small", "owner": "assistant"},
+      "basis": "{layout.trackedUnwanted|noun:file:files} in git that do not belong there (zip exports, editor workspace files) and {layout.untrackedTopLevel|noun:stray folder:stray folders} beside the code. [[Not belonging: {@layout:6}.]]",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "layout.trackedUnwanted", "op": "==", "v": 0 }, { "m": "layout.untrackedTopLevel", "op": "==", "v": 0 }] },
+        { "grade": "B", "all": [{ "m": "layout.trackedUnwanted", "op": "<=", "v": 1 }, { "m": "layout.untrackedTopLevel", "op": "==", "v": 0 }] },
+        { "grade": "C", "all": [] }
+      ] },
+
+    { "id": "environments", "title": "Environments", "kind": "measured", "group": "Architecture and structure", "weight": 3, "source": {"references": [{"name": "The Twelve-Factor App: dev/prod parity", "url": "https://12factor.net/dev-prod-parity"}], "thresholds": "partly", "note": "Keeping environments similar and having one to test in first is from the reference; the cut-off is this tool's."}, "improve": {"action": "Add a staging environment and deploy there before production.", "effort": "Large", "owner": "engineer"},
+      "basis": "Deploys go to {actions.environments|noun:environment:environments}. With only one, every release goes straight to the place real users use.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "actions.environments", "op": ">=", "v": 2 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "documentation", "title": "Documentation and onboarding", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets which files a repository must have; this is the tool's own checklist."}, "improve": {"action": "Add a CLAUDE.md or AGENTS.md, a pull request template and a CODEOWNERS file.", "effort": "Small", "owner": "assistant"},
+      "basis": "README: {rootfiles.readme|yes}. Instructions for AI assistants (CLAUDE.md or AGENTS.md): {rootfiles.claudeMd|yes}. Pull request template: {rootfiles.prTemplate|yes}. Code owners file: {rootfiles.codeowners|yes}.",
+      "rules": [
+        { "grade": "A", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1 }, { "m": "rootfiles.prTemplate", "op": "==", "v": 1 }, { "m": "rootfiles.codeowners", "op": "==", "v": 1 }] },
+        { "grade": "B+", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1 }] },
+        { "grade": "B", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }] },
+        { "grade": "D", "all": [] }
+      ] },
+
+    { "id": "architecture", "title": "Architecture", "kind": "judged", "group": "Architecture and structure", "weight": 4, "source": {"references": [{"name": "DORA: loosely coupled teams and architecture", "url": "https://dora.dev/capabilities/loosely-coupled-teams/"}], "thresholds": "partly", "note": "Loose coupling is from DORA; the questions asked are this tool's."}, "prompt": "node-architecture", "evidence": {"totalChars": 90000, "sources": [{"scope": "root", "globs": ["supabase/migrations/*.sql"], "exclude": ["**/*sample*", "**/*seed*"], "order": "largest", "maxFiles": 1, "maxChars": 40000}, {"scope": "app", "globs": ["src/main.*", "src/App.*", "src/lib/supabase.*", "src/lib/api.*", "src/auth/*.tsx"], "exclude": ["**/*.test.*"], "maxFiles": 5, "maxChars": 4500}, {"scope": "app", "globs": ["src/lib/**/*.ts"], "exclude": ["**/*.test.*"], "order": "largest", "maxFiles": 4, "maxChars": 4000}, {"scope": "root", "globs": ["README.md", "**/Dockerfile", "**/nginx.conf"], "maxFiles": 4, "maxChars": 5000}]},
+      "question": "Is there a tier between the browser and the data store? Where do business rules and access control live, and could one piece be moved out without rewriting its callers?" },
+    { "id": "scalability", "title": "Scalability", "kind": "judged", "group": "Architecture and structure", "weight": 4, "source": {"references": [], "thresholds": "tool", "note": "No single published standard; the questions are this tool's own checklist."}, "prompt": "node-scalability", "evidence": {"totalChars": 80000, "sources": [{"scope": "root", "globs": ["supabase/migrations/*.sql"], "exclude": ["**/*sample*", "**/*seed*"], "order": "largest", "maxFiles": 2, "maxChars": 40000}, {"scope": "app", "globs": ["src/lib/**/*.ts"], "exclude": ["**/*.test.*"], "order": "largest", "maxFiles": 3, "maxChars": 4000}, {"scope": "app", "globs": ["src/screens/**/*.tsx"], "exclude": ["**/*.test.*", "**/legal/**"], "order": "largest", "maxFiles": 2, "maxChars": 4000}]},
+      "question": "What grows with users or data (loops over all rows, unbounded queries, work done inside a write)? What is the single bottleneck?" },
+    { "id": "performance", "title": "Performance", "kind": "judged", "group": "Security, supply chain and delivery", "weight": 1, "source": {"references": [{"name": "web.dev: Performance budgets 101", "url": "https://web.dev/articles/performance-budgets-101"}], "thresholds": "partly", "note": "Performance budgets are from web.dev; the questions are this tool's."}, "prompt": "node-performance", "evidence": {"sources": [{"scope": "app", "globs": ["vite.config.*", "index.html", "package.json", "src/App.tsx"], "maxFiles": 5, "maxChars": 4000}, {"scope": "root", "globs": ["**/nginx.conf", ".github/workflows/*.yml"], "maxFiles": 4, "maxChars": 5000}]},
+      "question": "How large is the first-load bundle, is route code split, and is there a budget or measurement in CI?" }
+  ]
+}
