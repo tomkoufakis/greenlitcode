@@ -147,5 +147,6 @@ Judge options: `--model` (default `claude-opus-5-5`) and `--repeats` (default 3)
 - Counts are text matches. For instance, the policy count in the `supabase` profile does not show that each policy is correct.
 - Settings that live outside the repository (branch protection, approval rules, live cloud state) are not read.
 - First-load size is measured only for apps whose build writes `dist/index.html` and needs `--run-checks`. Without it, the judged performance area says what it could not see.
+- The dependency audit runs for npm, pnpm and bun projects, and is read for bun from the severities in `bun audit --json`. A production-only audit is available for npm and pnpm only, so a bun project's check for a high finding in a production dependency is reported as not run.
 - `terraform validate` is not run, because `terraform init` can rewrite the lock file.
 - The judge covers repository scorecards, not the cross-repository areas of a system.

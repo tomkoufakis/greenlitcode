@@ -77,10 +77,10 @@
         "functions": { "regex": "Functions\\s*:\\s*([\\d.]+)%" },
         "lines": { "regex": "Lines\\s*:\\s*([\\d.]+)%" }
       } } },
-    { "id": "command", "as": "audit", "options": { "command": "{pm}", "argsByPm": { "npm": ["audit", "--json"], "pnpm": ["audit", "--json"] }, "extract": {
-      "critical": { "json": "metadata.vulnerabilities.critical" }, "high": { "json": "metadata.vulnerabilities.high" }, "total": { "json": "metadata.vulnerabilities.total" } } } },
-    { "id": "command", "as": "auditProd", "options": { "command": "{pm}", "argsByPm": { "npm": ["audit", "--omit=dev", "--json"], "pnpm": ["audit", "--prod", "--json"] }, "extract": {
-      "critical": { "json": "metadata.vulnerabilities.critical" }, "high": { "json": "metadata.vulnerabilities.high" }, "total": { "json": "metadata.vulnerabilities.total" } } } }
+    { "id": "command", "as": "audit", "options": { "command": "{pm}", "argsByPm": { "npm": ["audit", "--json"], "pnpm": ["audit", "--json"], "bun": ["audit", "--json"] }, "extract": {
+      "critical": { "json": "metadata.vulnerabilities.critical", "countJson": {"severity": "critical"} }, "high": { "json": "metadata.vulnerabilities.high", "countJson": {"severity": "high"} }, "total": { "json": "metadata.vulnerabilities.total", "countJson": {} } } } },
+    { "id": "command", "as": "auditProd", "options": { "command": "{pm}", "argsByPm": { "npm": ["audit", "--omit=dev", "--json"], "pnpm": ["audit", "--prod", "--json"] }, "unsupported": "a production-only audit is not available for {pm} projects", "extract": {
+      "critical": { "json": "metadata.vulnerabilities.critical", "countJson": {"severity": "critical"} }, "high": { "json": "metadata.vulnerabilities.high", "countJson": {"severity": "high"} }, "total": { "json": "metadata.vulnerabilities.total", "countJson": {} } } } }
   ],
 
   "areas": [

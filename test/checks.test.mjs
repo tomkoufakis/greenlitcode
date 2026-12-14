@@ -144,3 +144,54 @@ test('a script that calls itself through another does not loop', () => {
   const dir = makeRepo({ 'package.json': pkg({ a: 'npm run b', b: 'npm run a' }), '.github/workflows/ci.yml': wf('npm run a') })
   assert.doesNotThrow(() => scorecardFor({ repoPath: dir, profileNames: ['node-react'] }))
 })
+
+// The audit output is faked by a small script, so the tests need neither bun nor a network.
+import { writeFileSync as writeFile } from 'node:fs'
+const fakeAudit = (output, exitCode) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'audit-test-'))
+  writeFile(path.join(dir, 'audit.cjs'), `process.stdout.write(${JSON.stringify(output)}); process.exit(${exitCode})`)
+  return { repo: { base: dir, root: dir }, args: ['audit.cjs'] }
+}
+const extract = {
+  critical: { json: 'metadata.vulnerabilities.critical', countJson: { severity: 'critical' } },
+  high: { json: 'metadata.vulnerabilities.high', countJson: { severity: 'high' } },
+  total: { json: 'metadata.vulnerabilities.total', countJson: {} }
+}
+const run = (output, exitCode) => { const f = fakeAudit(output, exitCode); return command.run({ repo: f.repo, runChecks: true }, { command: 'node', args: f.args, extract }) }
+
+test('a bun-style report is counted by severity, across packages', () => {
+  const report = { lodash: [{ id: 1, severity: 'high', title: 'a' }, { id: 2, severity: 'moderate', title: 'b' }], minimist: [{ id: 3, severity: 'critical', title: 'c' }, { id: 4, severity: 'high', title: 'd' }] }
+  const r = run(JSON.stringify(report), 1)
+  assert.deepEqual([r.metrics.critical, r.metrics.high, r.metrics.total], [1, 2, 4])
+})
+
+test('an empty report is zero, and so is silence with a successful exit', () => {
+  assert.deepEqual([run('{}', 0).metrics.critical, run('{}', 0).metrics.total], [0, 0])
+  assert.equal(run('No vulnerabilities found', 0).metrics.high, 0)
+})
+
+test('npm\'s own totals are used when they are there', () => {
+  const r = run(JSON.stringify({ metadata: { vulnerabilities: { critical: 2, high: 5, total: 9 } } }), 1)
+  assert.deepEqual([r.metrics.critical, r.metrics.high, r.metrics.total], [2, 5, 9])
+})
+
+test('an error report is never counted as a clean audit', () => {
+  const r = run(JSON.stringify({ error: { code: 'ENOLOCK', summary: 'needs a lock file' } }), 1)
+  assert.equal(r.metrics.critical, undefined)
+  assert.ok(r.evidence.some(e => /the tool reported an error/.test(e.note)))
+  assert.equal(run('error: lockfile not found', 1).metrics.high, undefined, 'text output with a failing exit is unread')
+})
+
+test('a package manager without a production-only audit says so in its own words', () => {
+  const r = command.run({ repo: dirWith('bun.lock'), runChecks: true }, { command: '{pm}', argsByPm: { npm: ['audit'] }, unsupported: 'a production-only audit is not available for {pm} projects', extract: {} })
+  assert.equal(r.skipped, 'a production-only audit is not available for bun projects')
+})
+
+test('a package manager that is not installed is a clear skip, not a failure', () => {
+  const saved = process.env.PATH
+  process.env.PATH = ''
+  try {
+    const r = command.run({ repo: dirWith('bun.lock'), runChecks: true }, { command: '{pm}', argsByPm: { npm: ['audit', '--json'], bun: ['audit', '--json'] }, extract: {} })
+    assert.match(r.skipped, /bun is not installed on this machine, so the dependency audit was not run\. Install bun and run again\./)
+  } finally { process.env.PATH = saved }
+})

@@ -28,25 +28,43 @@ function jsonPath(obj, dotted) {
 }
 
 /**
+ * Counts the objects in a JSON value that carry a `severity` (optionally one given severity). This reads the
+ * advisory lists that `bun audit --json` prints: advisories grouped by package name, each with a severity.
+ */
+function countSeverities(value, severity) {
+  if (Array.isArray(value)) return value.reduce((n, v) => n + countSeverities(v, severity), 0)
+  if (value && typeof value === 'object') {
+    const own = typeof value.severity === 'string' && (!severity || value.severity === severity) ? 1 : 0
+    return Object.values(value).reduce((n, v) => n + countSeverities(v, severity), own)
+  }
+  return 0
+}
+
+/**
  * options: command, args, cwd (inside the repo), timeoutMs,
- *   extract: { name: { regex, group? } | { json: "a.b.c" } }.
+ *   extract: { name: { regex, group? } | { json: "a.b.c", countJson?: { severity? } } }. `countJson` is used when the
+ *   path is not in the output: it counts advisories (optionally of one severity), and an empty report with a
+ *   successful exit means none.
  *   command "{pm}" means the project's package manager, found from its lock file. It falls back to npm when that
  *   tool is not installed, which is fine for running scripts. With `argsByPm` ({ npm: [...], pnpm: [...] }) the
  *   arguments depend on the package manager, and one without an entry is skipped with a reason instead of run
- *   wrongly (for example an npm audit in a bun project has no npm lock file to read).
+ *   wrongly (for example an npm audit in a bun project has no npm lock file to read). `unsupported` words that
+ *   skip, with {pm} for the package manager.
  * Always records exitCode. A command that cannot start (not installed) yields no metrics, so dependent areas
  * show as "not checked" instead of failing.
  */
 export const command = {
   id: 'command',
-  run({ repo, runChecks }, { command: wanted, args: plainArgs = [], argsByPm = /** @type {Record<string, string[]> | null} */ (null), cwd = '', timeoutMs = 600000, extract = {} }) {
+  run({ repo, runChecks }, { command: wanted, args: plainArgs = [], argsByPm = /** @type {Record<string, string[]> | null} */ (null), unsupported = '', cwd = '', timeoutMs = 600000, extract = {} }) {
     if (!runChecks) return { skipped: 'needs --run-checks' }
     let cmd = wanted, args = plainArgs
     if (wanted === '{pm}') {
       const pm = detectPackageManager(repo)
       if (argsByPm) {
-        if (!argsByPm[pm]) return { skipped: `the dependency audit is not read for ${pm} projects yet` }
+        if (!argsByPm[pm]) return { skipped: unsupported ? unsupported.replace('{pm}', pm) : `the dependency audit is not read for ${pm} projects yet` }
         args = argsByPm[pm]
+        // The audit has to run with the project's own tool: npm cannot read another tool's lock file.
+        if (pm !== 'npm' && !installed(pm)) return { skipped: `${pm} is not installed on this machine, so the dependency audit was not run. Install ${pm} and run again.` }
       }
       cmd = !argsByPm && pm !== 'npm' && !installed(pm) ? 'npm' : pm
     }
@@ -68,10 +86,17 @@ export const command = {
     for (const [name, spec] of Object.entries(extract)) {
       if (spec.json) {
         try {
-          const start = out.indexOf('{')
-          const val = jsonPath(JSON.parse(out.slice(start)), spec.json)
+          const parsed = JSON.parse(out.slice(out.indexOf('{')))
+          const val = jsonPath(parsed, spec.json)
           if (typeof val === 'number') metrics[name] = val
-        } catch (e) { unread.push(`could not read ${name} from the output (${e.message})`) }
+          // An error object (for example npm's "no lock file") is not a clean report, so it is never counted as zero.
+          else if (spec.countJson && !parsed.error) metrics[name] = countSeverities(parsed, spec.countJson.severity)
+          else if (spec.countJson) unread.push(`could not read ${name}: the tool reported an error`)
+        } catch (e) {
+          // A tool that prints no JSON when there is nothing to report, and exits 0, has nothing to report.
+          if (spec.countJson && res.status === 0) metrics[name] = 0
+          else unread.push(`could not read ${name} from the output (${e.message})`)
+        }
       } else {
         // regex may be a list, for tools that print the same number in different formats: the first match wins
         const found = (Array.isArray(spec.regex) ? spec.regex : [spec.regex]).map(r => out.match(new RegExp(r, 'm'))).find(Boolean)
