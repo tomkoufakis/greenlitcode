@@ -32,17 +32,19 @@ function head(text, maxChars) {
 }
 
 /**
- * spec: { sources: [{ scope: "app" | "root", globs, exclude?, maxFiles?, maxChars?, order?: "path" | "largest" }], totalChars? }
+ * spec: { sources: [{ scope: "app" | "root" | "infra", globs, exclude?, maxFiles?, maxChars?, order?: "path" | "largest" }], totalChars? }
  * Returns { items: [{ id, scope, file, startLine, endLine, truncated, text }], omitted: [files not sent] }.
  */
-export function buildBundle(spec, { repo, rootRepo }) {
+export function buildBundle(spec, { repo, rootRepo, infraRepo = null }) {
   const totalLimit = spec.totalChars ?? 60000
   const items = []
   const omitted = []
   const seen = new Set()
   let used = 0
   for (const src of spec.sources) {
-    const source = src.scope === 'root' ? rootRepo : repo
+    // An "infra" source is read from the infrastructure repository, and skipped when none was given.
+    const source = src.scope === 'root' ? rootRepo : src.scope === 'infra' ? infraRepo : repo
+    if (!source) continue
     const keep = matcher(src.globs, src.exclude ?? [])
     let files = source.files.filter(keep)
     for (const f of files.filter(f => !isSendable(f))) omitted.push(`${f} (never sent)`)

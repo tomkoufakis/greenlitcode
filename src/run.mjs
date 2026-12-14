@@ -36,7 +36,11 @@ export function loadProfiles(names) {
 }
 
 /** Runs every collector of a profile against one repo. Returns raw results plus a flat metrics map. */
-export function collect(profile, { repoPath, appDir = '', runChecks = false, overrides = {}, exclude = [] }) {
+/** Stands in for the infrastructure repository when none is given, so its collectors report zeros. */
+const NO_REPO = { root: '', base: '', files: [], head: '', name: '', exists: () => false, read: () => '', diskEntries: () => [] }
+
+export function collect(profile, { repoPath, appDir = '', runChecks = false, overrides = {}, exclude = [], infraPath = '' }) {
+  const infra = infraPath ? openRepo(infraPath) : null
   const skipGlobs = [...(profile.skips ?? []).map(s => s.glob), ...exclude]
   const repo = openRepo(repoPath, { appDir })
   const rootRepo = appDir ? openRepo(repoPath) : repo
@@ -46,16 +50,20 @@ export function collect(profile, { repoPath, appDir = '', runChecks = false, ove
     const key = entry.as ?? entry.id
     const impl = COLLECTORS[entry.id]
     if (!impl) throw new Error(`Unknown collector "${entry.id}"`)
-    const options = { ...(entry.options ?? {}), ...(overrides[key] ?? {}) }
+    // A collector with `"repo": "infra"` reads the infrastructure repository, when one was given.
+    const { repo: target, ...options } = { ...(entry.options ?? {}), ...(overrides[key] ?? {}) }
+    const onInfra = target === 'infra'
     // Copied-in or generated code is not the team's code: leave it out of every collector that reads source files.
-    if (skipGlobs.length && ['source-size', 'pattern-count'].includes(entry.id) && entry.scope !== 'root' && options.include) options.exclude = [...(options.exclude ?? []), ...skipGlobs]
-    const ctx = { repo: entry.scope === 'root' ? rootRepo : repo, app: repo, runChecks }
+    if (skipGlobs.length && !onInfra && ['source-size', 'pattern-count'].includes(entry.id) && entry.scope !== 'root' && options.include) options.exclude = [...(options.exclude ?? []), ...skipGlobs]
+    const ctx = { repo: onInfra ? (infra ?? NO_REPO) : entry.scope === 'root' ? rootRepo : repo, app: repo, runChecks }
     let r
     try { r = impl.run(ctx, options) } catch (e) { r = { error: e.message } }
     if (r.skipped) results[key] = { status: 'skipped', reason: r.skipped }
     else if (r.error) results[key] = { status: 'error', error: r.error }
     else {
-      results[key] = { status: 'ok', metrics: r.metrics, evidence: r.evidence ?? [] }
+      // `provided` says whether an infrastructure repository was given, so "none found" is not mistaken for "not looked at".
+      if (onInfra) r.metrics = { ...r.metrics, provided: infra ? 1 : 0 }
+      results[key] = { status: 'ok', metrics: r.metrics, evidence: onInfra && !infra ? [{ note: 'no infrastructure repository was given' }] : (r.evidence ?? []) }
       for (const [k, v] of Object.entries(r.metrics)) metrics[`${key}.${k}`] = v
     }
   }
@@ -63,7 +71,7 @@ export function collect(profile, { repoPath, appDir = '', runChecks = false, ove
     const [a, b] = d.ratio.map(m => metrics[m])
     if (typeof a === 'number' && typeof b === 'number' && b > 0) metrics[d.name] = Math.round((a / b) * 100) / 100
   }
-  return { repo, results, metrics }
+  return { repo, results, metrics, infra }
 }
 
 export function gradeAll(areas, metrics) {
@@ -71,9 +79,9 @@ export function gradeAll(areas, metrics) {
   return { areas: graded, overall: overall(graded) }
 }
 
-export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = false, overrides = {}, exclude = [], now = new Date() }) {
+export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = false, overrides = {}, exclude = [], infraPath = '', now = new Date() }) {
   const profile = loadProfiles(profileNames)
-  const { repo, results, metrics } = collect(profile, { repoPath, appDir, runChecks, overrides, exclude })
+  const { repo, results, metrics, infra } = collect(profile, { repoPath, appDir, runChecks, overrides, exclude, infraPath })
   const skipped = [...(profile.skips ?? []), ...exclude.map(glob => ({ glob, why: 'skipped with --exclude' }))]
   const { areas, overall: total } = gradeAll(profile.areas, metrics)
   return {
@@ -87,7 +95,8 @@ export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = 
       appDir: appDir || null,
       date: now.toISOString().slice(0, 10),
       checksRun: runChecks,
-      ...(skipped.length ? { skipped } : {})
+      ...(skipped.length ? { skipped } : {}),
+      ...(infra ? { infra: { name: infra.name, head: infra.head } } : {})
     },
     collectors: results,
     metrics,

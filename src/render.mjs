@@ -33,6 +33,8 @@ export function fillBasis(template, metrics, areaId, collectors = {}) {
     switch (format) {
       case undefined: return fmt(v)
       case 'yes': return v > 0 ? 'yes' : 'no'
+      // {m|infra}: like yes, but says so when no infrastructure repository was given.
+      case 'infra': return metrics['infra.provided'] ? (v > 0 ? 'yes' : 'no') : 'not checked, no infrastructure repository was given'
       case 'ok': return v === 0 ? 'passes' : 'fails'
       case 'pct': return `${Math.round(v * 10) / 10}%`
       case 'ratio': return `${Math.round(v * 100)}%`
@@ -219,6 +221,7 @@ export function renderRepo(card, { bar = 'B-' } = {}) {
     ...(pending.length ? [`- **Judged areas without a grade:** ${pending.join(', ')}. See the judge section of docs/COMMAND-LINE.md.`] : []),
     ...(disputed.length ? [`- **Judge runs disagree, a person needs to decide:** ${disputed.join(', ')}.`] : []),
     ...(counts ? [`- **Source counts:** ${counts}.`] : []),
+    ...(m.infra ? [`- **Infrastructure repository read:** \`${m.infra.name}\` at \`${m.infra.head}\`, for protections that live outside the code (rate limits, alarms, tracing, separate environments). Whether each one is switched on in every environment is not checked.`] : card.collectors?.infra ? ['- **No infrastructure repository was given,** so protections that live there (rate limits, alarms, tracing, separate environments) are not credited. Add `--infra <folder>` to include one.'] : []),
     ...(m.skipped?.length ? [`- **Not counted as the team's code:** ${m.skipped.map(s => `\`${s.glob}\` (${s.why})`).join(', ')}.`] : []),
     ...(card.judging ? [`- **Judged areas:** graded ${card.judging.model && card.judging.model !== 'recorded' ? `by ${card.judging.model}` : 'from recorded answers'}${card.judging.meta?.by ? ` (${card.judging.meta.by})` : ''}, ${card.judging.repeats === 1 ? 'one run per area, so there is no consistency check' : `${card.judging.repeats} runs per area`}.`] : [])
   ]

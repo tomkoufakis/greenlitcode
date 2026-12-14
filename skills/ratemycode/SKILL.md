@@ -9,11 +9,12 @@ Grades a repository with the ratemycode tool and reports what to fix first. The 
 
 Speak plainly to the user. They may not be an engineer: say "automatic tests" or "the project's own checks", not jargon, and explain any term you have to use.
 
-## 1. Find the tool and ask three things
+## 1. Find the tool and ask what it needs
 
 1. **Find ratemycode.** It is a folder with `src/cli.mjs`. Use `$RATEMYCODE_DIR` if set. Otherwise, if this skill's folder is a link (the installer makes one), the tool is two folders above the link's real location. Otherwise ask the user where it is cloned. It needs Node 22 or later and git (`node -v`). Run every command below from that folder.
 2. **Which repository** to grade (a folder path), and where to write the reports. Offer a folder next to the repository, not inside it. Reports are never written into the graded repository.
-3. **Permissions, in plain words:**
+3. **Is there an infrastructure repository for it?** Look at the folders next to the repository. Any that is a git repository whose file list (`git ls-files '*.tf'`) has Terraform files is a candidate. Ask "Is there an infrastructure repository for this one?" and offer the candidates, "None" and "Another folder". Never guess, and offer it only for an app or API profile. If the Terraform is inside the repository itself, add the `terraform-aws` profile instead. Protections that live in infrastructure (rate limits, alarms, separate environments) are credited only when it is given, and the report says so. If the user picks one, add `--infra <folder>` to every command below. Then ask: "Would you like the infrastructure repository graded on its own as well?" If yes, run steps 3 to 6 again for it with the `terraform-aws` profile and no `--infra`.
+4. **Permissions, in plain words:**
    - May it run the project's own tools (tests, a dependency check, the build)? This is what measures test results and page size. The build creates a `dist` folder inside the repository. Without it those areas show "Not checked".
    - May helper agents read short excerpts of the code (the tool chooses them, and removes secrets) to judge design questions? This happens inside the current Claude Code session.
 
@@ -24,6 +25,7 @@ Look at the repository's file list only (`git ls-files`). Do not read code to de
 | If the repository has | Profile |
 | --- | --- |
 | `package.json` with React, Vite or another web framework | `node-react` (add `--app-dir <folder>` if the app is in a sub-folder) |
+| `package.json` with a server framework and no browser app (Fastify, Express, Koa, Hono, NestJS: an API) | `node-api` (add `--app-dir <folder>` if the API is in a sub-folder) |
 | `package.json` with no web framework (a command-line tool or library) | `node-tool` |
 | a `supabase/` folder with SQL migrations | add `supabase` |
 | `*.tf` files for AWS | `terraform-aws` |
@@ -33,7 +35,7 @@ Combine with a comma. If nothing fits, say so and stop.
 ## 3. Measure
 
 ```sh
-node src/cli.mjs repo --path <repo> --profile <profiles> [--app-dir <dir>] [--run-checks] --out <dir>
+node src/cli.mjs repo --path <repo> --profile <profiles> [--app-dir <dir>] [--infra <folder>] [--run-checks] --out <dir>
 ```
 
 This writes `<repo>-<date>.scorecard.json` and a first report in the output folder. Judged areas show as "Pending".
@@ -45,7 +47,7 @@ Cost: each helper reads one prompt file (about 45,000 characters) and uses rough
 1. Write the prompts for the judged areas:
 
    ```sh
-   node src/cli.mjs judge --scorecard <dir>/<repo>-<date>.scorecard.json --path <repo> --prompt-pack <dir>/pack
+   node src/cli.mjs judge --scorecard <dir>/<repo>-<date>.scorecard.json --path <repo> [--infra <folder>] --prompt-pack <dir>/pack
    ```
 
 2. For each area file in the pack, start **three independent helper agents**, one per run, each with a fresh context. Give each exactly this task and nothing else:
@@ -59,7 +61,7 @@ Cost: each helper reads one prompt file (about 45,000 characters) and uses rough
 4. Run the same measuring command again with the answers added. This writes the final report, with the judged areas graded:
 
    ```sh
-   node src/cli.mjs repo --path <repo> --profile <profiles> [--app-dir <dir>] [--run-checks] --answers <dir>/answers.json --out <dir>
+   node src/cli.mjs repo --path <repo> --profile <profiles> [--app-dir <dir>] [--infra <folder>] [--run-checks] --answers <dir>/answers.json --out <dir>
    ```
 
 ## 5. If the tool rejects answers

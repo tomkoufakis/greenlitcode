@@ -42,6 +42,11 @@ export const sourceSize = {
 const RUNNER = '(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+)?'
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+/** The scripts of a repository's package.json. An unreadable package.json has no scripts to offer. */
+function scriptsOf(repo) {
+  try { return JSON.parse(repo.read('package.json')).scripts ?? {} } catch { return {} }
+}
+
 /**
  * The scripts of package.json files, as name -> the script's command with the scripts it runs written in, up to
  * three levels deep ("check": "npm run typecheck && npm run lint" holds both commands). Earlier files win.
@@ -50,7 +55,7 @@ function scriptCommands(repos) {
   const raw = {}
   for (const r of repos) {
     if (!r?.files?.includes('package.json')) continue
-    try { for (const [k, v] of Object.entries(JSON.parse(r.read('package.json')).scripts ?? {})) if (!(k in raw) && typeof v === 'string') raw[k] = v } catch { /* an unreadable package.json has no scripts to offer */ }
+    for (const [k, v] of Object.entries(scriptsOf(r))) if (!(k in raw) && typeof v === 'string') raw[k] = v
   }
   const call = new RegExp(`${RUNNER}([\\w:.-]+)`, 'g')
   const expand = (name, seen = new Set()) => {

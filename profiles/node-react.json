@@ -63,6 +63,9 @@
         "auditInCi": "(?:npm|pnpm|yarn|bun) audit|audit-ci|semgrep|codeql|trivy|snyk",
         "secretScanInCi": "gitleaks|trufflehog"
       } } },
+    { "id": "file-presence", "as": "infraenv", "options": { "repo": "infra", "checks": {
+      "nonProd": ["**/{dev,development,staging,stage,uat,qa,test}/**/*.{tf,tfvars}", "**/*{dev,staging,stage,uat,qa}*.tfvars"],
+      "prod": ["**/{prod,production}/**/*.{tf,tfvars}", "**/*{prod,production}*.tfvars"] } } },
     { "id": "repo-layout", "as": "layout", "scope": "root", "options": { "unwantedTracked": ["**/*.zip", "**/*.code-workspace"] } },
 
     { "id": "bundle-size", "as": "bundle", "options": { "outDir": "dist", "entry": "index.html" } },
@@ -216,9 +219,10 @@
       ] },
 
     { "id": "environments", "title": "Environments", "kind": "measured", "group": "Architecture and structure", "weight": 3, "source": {"references": [{"name": "The Twelve-Factor App: dev/prod parity", "url": "https://12factor.net/dev-prod-parity"}], "thresholds": "partly", "note": "Keeping environments similar and having one to test in first is from the reference; the cut-off is this tool's."}, "improve": {"action": "Add a staging environment and deploy there before production.", "effort": "Large", "owner": "engineer"},
-      "basis": "Deploys go to {actions.environments|noun:environment:environments}. With only one, every release goes straight to the place real users use.",
+      "basis": "Deploys go to {actions.environments|noun:environment:environments}. With only one, every release goes straight to the place real users use. A separate test environment and a production one are defined in the infrastructure repository: {infraenv.nonProd|infra} and {infraenv.prod|infra}.",
       "rules": [
         { "grade": "A", "all": [{ "m": "actions.environments", "op": ">=", "v": 2 }] },
+        { "grade": "A", "all": [{ "m": "infraenv.nonProd", "op": ">", "v": 0 }, { "m": "infraenv.prod", "op": ">", "v": 0 }] },
         { "grade": "D", "all": [] }
       ] },
 

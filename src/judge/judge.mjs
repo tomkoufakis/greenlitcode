@@ -36,15 +36,16 @@ function userMessage(brief, metrics, bundle) {
 }
 
 /** Everything a judged area needs, without calling anything. */
-export function planJudging(card, { repoPath, appDir = '' }) {
+export function planJudging(card, { repoPath, appDir = '', infraPath = '' }) {
   const repo = openRepo(repoPath, { appDir })
+  const infraRepo = infraPath ? openRepo(infraPath) : null
   const rootRepo = appDir ? openRepo(repoPath) : repo
   const plan = []
   for (const area of card.areas) {
     if (area.kind !== 'judged') continue
     if (!area.prompt || !area.evidence) { plan.push({ area, skipped: 'no prompt or evidence set in the profile' }); continue }
     const { system, brief } = loadPrompt(area)
-    const bundle = buildBundle(area.evidence, { repo, rootRepo })
+    const bundle = buildBundle(area.evidence, { repo, rootRepo, infraRepo })
     const schema = answerSchema(bundle.items.map(i => i.id))
     const user = userMessage(brief, card.metrics, bundle)
     plan.push({

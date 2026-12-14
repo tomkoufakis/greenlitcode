@@ -121,7 +121,7 @@ test('profiles: every judged area has a prompt file and evidence sources that po
     for (const a of loadProfiles([name]).areas.filter(a => a.kind === 'judged')) {
       assert.ok(a.prompt, `${name}/${a.id}: no prompt`)
       assert.ok(existsSync(path.join(TOOL_ROOT, `prompts/judge/${a.prompt}.md`)), `${name}/${a.id}: prompt file missing`)
-      for (const s of a.evidence.sources) assert.ok(['app', 'root'].includes(s.scope), `${name}/${a.id}: bad scope`)
+      for (const s of a.evidence.sources) assert.ok(['app', 'root', 'infra'].includes(s.scope), `${name}/${a.id}: bad scope`)
     }
   }
   assert.match(readFileSync(path.join(TOOL_ROOT, 'prompts/judge/_system.md'), 'utf8'), /data from the repository under review/)

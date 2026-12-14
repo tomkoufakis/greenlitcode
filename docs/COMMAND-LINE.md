@@ -41,6 +41,7 @@ Options for `repo`:
 | `--profile <names>` | One or more profiles, comma separated, for example `node-react,supabase` (required) |
 | `--app-dir <dir>` | The application lives in this sub-folder; CI files and repository-level files are still read from the root |
 | `--run-checks` | Also run the project's own tooling: tests with coverage, type check, `npm audit`, the production build (to measure first-load size), `terraform fmt`. The build writes its output folder (for example `dist/`) inside the repository |
+| `--infra <folder>` | An infrastructure repository (Terraform) that belongs with this one. Rate limits, alarms, tracing and separate environments defined there are credited where the profile allows it, and the judge may read its files. The report says which repository was read, and whether a protection is switched on in each environment is not checked. Repeat the same value on `judge` and when you run again with `--answers` |
 | `--exclude <globs>` | Also leave these paths out of every source count, comma separated, for example `src/generated/**`. Use it for copied-in or generated code. The report lists what was left out. Repeat the same value when you run again with `--answers` |
 | `--answers <file>` | Judge the judged areas from recorded answers in the same run, and write one final report (see [The LLM judge](#the-llm-judge)) |
 | `--send` | Judge the judged areas through the Anthropic API in the same run. Sends excerpts of the repository |
