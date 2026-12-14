@@ -27,9 +27,14 @@ npm test             # unit tests; none of them call the API
 - **Judge prompts** (`prompts/judge/`) each have a question, what to look for, and the grade definitions. Do not add a prompt without an evidence selection in its profile.
 - **Tests** go in `test/`, next to the behaviour they check. Tests must not call the Anthropic API or need network access. The judge is tested with recorded answers.
 
+## Instructions for assistants
+
+`AGENTS.md` tells any coding assistant how to grade a repository with this tool. `CLAUDE.md` imports it and adds the Claude Code parts. Keep tool-neutral instructions in `AGENTS.md`, and keep it in step with `skills/ratemycode/SKILL.md`; a test checks that both only use commands and options the CLI has.
+
 ## Commits and pull requests
 
 - Work on a feature branch and open a pull request. Do not commit to `main`.
+- Feature branches follow the naming convention feature/<INITIALS>-<DESCRIPTION>
 - Keep project names out of code, profiles and the README. Examples use generic names.
 - Describe what changed and why in a sentence or two. Mention any grade that moves.
 

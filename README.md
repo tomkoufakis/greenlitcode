@@ -23,7 +23,7 @@ See it first: [a sample report](docs/examples/ratemycode.REPORT-CARD.md) ([PDF](
 
 ## Get started
 
-You need [Claude Code](https://claude.com/claude-code). You do not need to know how to use a terminal.
+You need [Claude Code](https://claude.com/claude-code) (strongly recommended) or another suitable coding assistant. You do not need to know how to use a terminal.
 
 ### 1. Install it (once)
 
@@ -58,6 +58,16 @@ Claude will ask for your permission before running your project's tests or readi
 Compare this run with my previous ratemycode run and show me what improved.
 ```
 
+### Using a different assistant
+
+The install step above is for Claude Code. With another coding assistant, clone this repository, then paste this (change the folders):
+
+```text
+Read AGENTS.md in <the ratemycode folder> and follow it to grade the project in <your project folder>.
+Put the reports in a new folder next to the project, not inside it. Ask me before running the
+project's own tests. Tell me my development stage first, then the five most important next steps in plain language.
+```
+
 ## What to trust
 
 - **Measured areas** (tests, CI, dependencies, file size and similar) come from scripts, so running them twice gives the same answer.
@@ -71,7 +81,7 @@ Compare this run with my previous ratemycode run and show me what improved.
 - [Profiles](docs/PROFILES.md): how grades are decided, and how to write a profile for another stack.
 - [Several repositories as one system](docs/SYSTEMS.md).
 - [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is organised and how to change it.
-- If you are an AI assistant asked to use this repository, read [CLAUDE.md](CLAUDE.md) and [the skill](skills/ratemycode/SKILL.md) first.
+- If you are an AI assistant asked to use this repository, read [AGENTS.md](AGENTS.md) first. Claude Code users also have [the skill](skills/ratemycode/SKILL.md).
 
 ## License
 

@@ -148,4 +148,3 @@ Judge options: `--model` (default `claude-opus-5-5`) and `--repeats` (default 3)
 - First-load size is measured only for apps whose build writes `dist/index.html` and needs `--run-checks`. Without it, the judged performance area says what it could not see.
 - `terraform validate` is not run, because `terraform init` can rewrite the lock file.
 - The judge covers repository scorecards, not the cross-repository areas of a system.
-- `--send` has not been tested against the live API. The recorded-answers path and the Claude Code skill have been run end to end.

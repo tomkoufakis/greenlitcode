@@ -8,7 +8,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = f => readFileSync(path.join(root, f), 'utf8')
 const cliSource = read('src/cli.mjs') + read('src/args.mjs')
 
-for (const file of ['skills/ratemycode/SKILL.md', 'CLAUDE.md']) {
+for (const file of ['skills/ratemycode/SKILL.md', 'AGENTS.md']) {
   test(`${file} only uses commands and options the CLI has`, () => {
     const text = read(file)
     const commands = [...text.matchAll(/node src\/cli\.mjs (\w+)/g)].map(m => m[1])
@@ -25,6 +25,16 @@ for (const file of ['skills/ratemycode/SKILL.md', 'CLAUDE.md']) {
 test('the skill has the front matter Claude Code needs', () => {
   const text = read('skills/ratemycode/SKILL.md')
   assert.match(text, /^---\nname: ratemycode\ndescription: .{40,}\n---\n/)
+})
+
+test('CLAUDE.md imports AGENTS.md instead of repeating it', () => {
+  assert.match(read('CLAUDE.md'), /^@AGENTS\.md$/m)
+  assert.ok(read('CLAUDE.md').length < read('AGENTS.md').length, 'CLAUDE.md should only add Claude-specific parts')
+})
+
+test('AGENTS.md uses the same answers format as the skill', () => {
+  assert.match(read('AGENTS.md'), /"_meta"/)
+  assert.match(read('AGENTS.md'), /--prompt-pack/)
 })
 
 test('the skill uses the pack and answers format the judge reads', () => {
