@@ -52,6 +52,8 @@ then offer me the report as a PDF.
 
 Claude will ask for your permission before running your project's tests or reading short code excerpts. It takes a few minutes, and the judged areas use a fair amount of your Claude usage.
 
+**Tip:** Claude Code may ask for permission many times in a row while it works, because each helper reads and writes files in your reports folder. To approve it once, choose "Yes, allow ... for this session" on the first prompt. To stop the prompts for good, type `/permissions` in Claude Code and allow reading and writing in your reports folder only.
+
 ### 3. Run it again after you fix things
 
 ```text

@@ -187,3 +187,10 @@ test('judged actions join the raising-the-grade table, and the report names who 
   assert.match(md, /\| 1 \| Introduce a data layer\. \| Architecture, judged C \| Medium \|/)
   assert.match(md, /graded by claude-test \(the ratemycode skill\), one run per area/)
 })
+
+test('the shared judge prompt tells the model how to quote and which numbers it may use', () => {
+  const text = readFileSync(path.join(TOOL_ROOT, 'prompts/judge/_system.md'), 'utf8')
+  assert.match(text, /Quote from a single line/)
+  assert.match(text, /do not join two lines/)
+  assert.match(text, /Every number in your answer must appear in the measured facts or in an excerpt/)
+})
