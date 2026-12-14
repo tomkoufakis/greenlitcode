@@ -85,3 +85,12 @@ test('areas are grouped into sections, and judged details sit outside the table'
   assert.match(md, /\| rev \| B \(judged\) \| Short rationale\. Review details are below\. \|/)
   assert.match(md, /## How the judged areas were reviewed[\s\S]*\*\*rev: B\.\*\* one run, B, so no consistency check; confidence high\.[\s\S]*- `f\.ts:3`: a claim[\s\S]*Not shown to the judge: a thing\./)
 })
+
+test('a rule can name the step that reaches it, instead of the area default', () => {
+  const m = { 'x.lint': 1, 'x.fmt': 0 }
+  const a = area('lint', { improve: { action: 'Add a linter and a formatter.', effort: 'Small' }, rules: [
+    { grade: 'A', all: [{ m: 'x.lint', op: '==', v: 1 }, { m: 'x.fmt', op: '==', v: 1 }], action: 'Add a formatter.' },
+    { grade: 'C', all: [] }] })
+  const rows = raisingTheGrade([graded(a, m)], m)
+  assert.equal(rows[0].action, 'Add a formatter.')
+})
