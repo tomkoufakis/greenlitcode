@@ -4,6 +4,12 @@ For grading, prefer the skill in `skills/ratemycode/SKILL.md`: it adds fresh hel
 
 This repository grades other repositories. When someone asks you to grade, score or review a repository with it, run the curated steps below. Do not make up your own checks, thresholds or grades.
 
+## Where to read more
+
+- `docs/COMMAND-LINE.md`: every option, the judge, before and after, PDF, configuration.
+- `docs/PROFILES.md`: how grades are decided and how to write a profile.
+- `docs/SYSTEMS.md`: grading several repositories as one system.
+
 ## Grading a repository
 
 1. **Choose the profile from the repository's files** (read-only look at its file list). Combine profiles with commas.

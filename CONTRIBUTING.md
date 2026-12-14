@@ -32,3 +32,17 @@ npm test             # unit tests; none of them call the API
 - Work on a feature branch and open a pull request. Do not commit to `main`.
 - Keep project names out of code, profiles and the README. Examples use generic names.
 - Describe what changed and why in a sentence or two. Mention any grade that moves.
+
+## Layout
+
+```
+profiles/         rubric per stack
+systems/          example system manifest
+prompts/judge/    one prompt per judged area, and the shared system prompt
+src/collectors/   one module per kind of measurement
+src/judge/        evidence selection, answer checks, providers
+src/              runner, renderer, CLI
+scripts/          install-skill, which links the Claude Code skill
+docs/             reference pages and sample reports
+test/             node:test suites
+```

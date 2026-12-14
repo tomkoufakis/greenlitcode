@@ -198,7 +198,7 @@ export function renderRepo(card, { bar = 'B-' } = {}) {
     `- **Read from the repository:** file sizes, patterns in the code, CI and infrastructure configuration. Only files tracked by git are read.`,
     `- **Project tooling (tests, type check, audit):** ${m.checksRun ? 'run on this machine.' : 'not run. Add `--run-checks` to include it.'}`,
     ...(notChecked.length ? [`- **Not checked:** ${notChecked.join(', ')}.`] : []),
-    ...(pending.length ? [`- **Judged areas without a grade:** ${pending.join(', ')}. See the judge section of the README.`] : []),
+    ...(pending.length ? [`- **Judged areas without a grade:** ${pending.join(', ')}. See the judge section of docs/COMMAND-LINE.md.`] : []),
     ...(disputed.length ? [`- **Judge runs disagree, a person needs to decide:** ${disputed.join(', ')}.`] : []),
     ...(counts ? [`- **Source counts:** ${counts}.`] : []),
     ...(card.judging ? [`- **Judged areas:** graded ${card.judging.model && card.judging.model !== 'recorded' ? `by ${card.judging.model}` : 'from recorded answers'}${card.judging.meta?.by ? ` (${card.judging.meta.by})` : ''}, ${card.judging.repeats === 1 ? 'one run per area, so there is no consistency check' : `${card.judging.repeats} runs per area`}.`] : [])
