@@ -4,6 +4,10 @@ Grade a code repository, or a group of repositories that make up one system, aga
 
 Most of a grade comes from measurements: file sizes, test results, dependency audits, CI configuration, Terraform and IAM patterns. Areas that need judgment, such as architecture and scalability, are graded by an LLM from bounded evidence, and every claim it makes must quote the source.
 
+## Example
+
+This is what a run produces: [a sample report](docs/examples/ratemycode.REPORT-CARD.md) ([PDF](docs/examples/ratemycode.REPORT-CARD.pdf)) from grading this tool with its own rubric. It opens with a development stage, then grades each area with a plain-language reason, then lists what to fix first and who should do it. Architecture shows as disputed because the three judge runs disagreed by more than one grade step, which is how the tool reports a result a person needs to decide. The sample reflects the repository as of the commit named in its header, so its numbers will drift from the current code.
+
 ## Requirements
 
 - Node.js 22 or later
@@ -308,6 +312,7 @@ src/collectors/   one module per kind of measurement
 src/judge/        evidence selection, answer checks, providers
 src/              runner, renderer, CLI
 scripts/          install-skill, which links the Claude Code skill
+docs/examples/    a sample report
 test/             node:test suites
 ```
 
