@@ -14,7 +14,7 @@ export function unmetForNext(area, metrics) {
   const target = area.rules[at - 1]
   const unmet = (target.all ?? []).filter(c => check(c, metrics) !== true).map(c => describe(c, metrics))
   if (target.any && !target.any.some(c => check(c, metrics) === true)) unmet.push(`one of: ${target.any.map(c => describe(c, metrics)).join('; ')}`)
-  return { from: area.rules[at].grade, to: target.grade, unmet }
+  return { from: area.rules[at].grade, to: target.grade, unmet, ...(target.action ? { action: target.action } : {}) }
 }
 
 /**
@@ -41,7 +41,7 @@ export function raisingTheGrade(areas, metrics, { bar = 'B-' } = {}) {
       weight: a.weight ?? 1,
       from,
       to,
-      action: a.improve?.action ?? `Meet: ${(next?.unmet ?? []).join('; ')}`,
+      action: (!capped && next?.action) || a.improve?.action || `Meet: ${(next?.unmet ?? []).join('; ')}`,
       effort: a.improve?.effort ?? 'Medium',
       owner: a.improve?.owner ?? 'engineer',
       needs: [...(capped ? r.capped.map(c => `remove the cap: ${c}`) : []), ...(next?.unmet ?? [])],

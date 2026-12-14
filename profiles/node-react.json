@@ -102,7 +102,7 @@
     { "id": "lint", "title": "Lint and conventions", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets a lint requirement; this is the tool's own checklist."}, "improve": {"action": "Add ESLint (with the TypeScript and React hooks rules) and a Prettier config, and run lint in CI.", "effort": "Small", "owner": "assistant"},
       "basis": "Automatic code checks (ESLint) set up: {files.eslintConfig|yes}. Automatic formatting (Prettier) set up: {files.prettier|yes}. {code.eslintDisable|noun:place switches:places switch} a check off.",
       "rules": [
-        { "grade": "A", "all": [{ "m": "files.eslintConfig", "op": "==", "v": 1 }, { "m": "files.prettier", "op": "==", "v": 1 }] },
+        { "grade": "A", "all": [{ "m": "files.eslintConfig", "op": "==", "v": 1 }, { "m": "files.prettier", "op": "==", "v": 1 }], "action": "Add a formatter config (Prettier, or the formatter built into Biome), and run it in CI." },
         { "grade": "B+", "all": [{ "m": "files.eslintConfig", "op": "==", "v": 1 }] },
         { "grade": "C", "all": [] }
       ] },

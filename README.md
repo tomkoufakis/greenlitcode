@@ -4,6 +4,10 @@ Grade a code repository, or a group of repositories that make up one system, aga
 
 Most of a grade comes from measurements: file sizes, test results, dependency audits, CI configuration, Terraform and IAM patterns. Areas that need judgment, such as architecture and scalability, are graded by an LLM from bounded evidence, and every claim it makes must quote the source.
 
+## Example
+
+This is what a run produces: [a sample report](docs/examples/ratemycode.REPORT-CARD.md) ([PDF](docs/examples/ratemycode.REPORT-CARD.pdf)) from grading this tool with its own rubric. It opens with a development stage, then grades each area with a plain-language reason, then lists what to fix first and who should do it. Architecture shows as disputed because the three judge runs disagreed by more than one grade step, which is how the tool reports a result a person needs to decide. The sample reflects the repository as of the commit named in its header, so its numbers will drift from the current code.
+
 ## Requirements
 
 - Node.js 22 or later
@@ -181,7 +185,7 @@ Every metric is named `<as>.<metric>`, for example `size.overHard`. Rules, caps 
 - **`weight`**: 1 hygiene, 2 maintainability, 3 consequence, 4 structural (see above). Weight 3 or more makes the area critical for the overall grade and for the stage shown at the top of the report.
 - **`group`**: the heading its table appears under.
 - **`source`**: required. `thresholds` is `reference`, `partly` or `tool`. Anything other than `tool` needs at least one reference with an `https` link. `tool` needs a `note`.
-- **`rules`**: checked in order, first match wins. A rule has `all` (every condition) or `any` (at least one), each condition being `{ "m", "op", "v" }` with `op` one of `==`, `!=`, `<`, `<=`, `>`, `>=`. The last rule must be a catch-all with `"all": []`. A rule can carry its own `basis` to replace the area's text, and a grade of `N/A` means "not graded". If a metric a condition needs was not collected (for example the checks were not run), the area shows "Not checked" instead of guessing, unless an earlier condition already settles the answer.
+- **`rules`**: checked in order, first match wins. A rule has `all` (every condition) or `any` (at least one), each condition being `{ "m", "op", "v" }` with `op` one of `==`, `!=`, `<`, `<=`, `>`, `>=`. The last rule must be a catch-all with `"all": []`. A rule can carry its own `basis` to replace the area's text, and its own `action` that replaces the area's improvement step when this rule is the next grade up (so a lint area that only lacks a formatter says so), and a grade of `N/A` means "not graded". If a metric a condition needs was not collected (for example the checks were not run), the area shows "Not checked" instead of guessing, unless an earlier condition already settles the answer.
 - **`caps`**: lower the grade to `max` when `when` holds. They never raise it.
 - **`basis`**: the plain-language explanation in the report, in words a non-engineer can follow. Metrics go in braces: `{size.files}`; `{m|yes}` gives yes or no; `{m|ok}` gives passes or fails for an exit code; `{m|pct}` adds a percent sign; `{m|ratio}` shows 0.62 as 62%; `{m|noun:one:many}` gives "1 one" or "3 many"; `{@collector:3}` lists the first three pieces of evidence (such as the largest files); `[[ ... ]]` is left out if anything inside was not collected. A metric that was not collected is an error, never a blank.
 - **`improve`**: feeds "Raising the grade" and "Where you are and what is next". `action` says what to do. `effort` is `Small`, `Medium` or `Large`. `owner` is `assistant` (a small, well-defined change a coding assistant can make and you can check), `engineer` (design judgment, or hard to undo) or `you` (a product decision before it is work). `npm test` fails if a measured area with an `improve` entry has no valid owner.
@@ -308,6 +312,7 @@ src/collectors/   one module per kind of measurement
 src/judge/        evidence selection, answer checks, providers
 src/              runner, renderer, CLI
 scripts/          install-skill, which links the Claude Code skill
+docs/examples/    a sample report
 test/             node:test suites
 ```
 
