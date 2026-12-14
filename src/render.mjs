@@ -40,7 +40,7 @@ export function fillBasis(template, metrics, areaId, collectors = {}) {
 
 const cell = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ')
 
-function basisFor(area, metrics, collectors) {
+export function basisFor(area, metrics, collectors) {
   const r = area.result
   if (r.status === 'graded') {
     let text = fillBasis(r.basis ?? area.basis, metrics, area.id, collectors)
@@ -59,7 +59,7 @@ function basisFor(area, metrics, collectors) {
   return r.ruleNote ?? 'Not graded.'
 }
 
-const gradeCell = area => ({
+export const gradeCell = area => ({
   graded: area.result.grade,
   judged: `${area.result.grade} (judged)`,
   disputed: 'Disputed',

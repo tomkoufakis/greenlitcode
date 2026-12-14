@@ -8,6 +8,8 @@ Most of a grade comes from measurements: file sizes, test results, dependency au
 
 This is what a run produces: [a sample report](docs/examples/ratemycode.REPORT-CARD.md) ([PDF](docs/examples/ratemycode.REPORT-CARD.pdf)) from grading this tool with its own rubric. It opens with a development stage, then grades each area with a plain-language reason, then lists what to fix first and who should do it. Architecture shows as disputed because the three judge runs disagreed by more than one grade step, which is how the tool reports a result a person needs to decide. The sample reflects the repository as of the commit named in its header, so its numbers will drift from the current code.
 
+There is also a [sample progress report](docs/examples/ratemycode.PROGRESS-REPORT.md) ([PDF](docs/examples/ratemycode.PROGRESS-REPORT.pdf)), which compares two runs of the same repository. It is a demonstration, and says so at the top: the first run is a copy of this tool with its licence, CI workflow, linter, type-check setup and contributor documents removed, measured with the same checks, and the later run is the published repository. Both runs are real measurements, but the first is a constructed starting point, not this project's history.
+
 ## Requirements
 
 - Node.js 22 or later
@@ -242,6 +244,16 @@ node src/cli.mjs judge --scorecard ... --path ... --answers answers.json --out .
 # Or in one step, measuring and judging together, with a single report as the result
 node src/cli.mjs repo --path ../my-app --profile node-react --run-checks --answers answers.json --out ../scorecards
 ```
+
+### Before and after
+
+After you have fixed things, run the tool again and compare the two saved results:
+
+```sh
+node src/cli.mjs compare --before <first>.scorecard.json --after <later>.scorecard.json --out <dir>
+```
+
+The progress report shows the development stage and overall grade before and after, which areas got better or worse, which suggested steps are done, and what is still to do. It reads only the two saved files and measures nothing again. The two files must be for the same repository. A one-step change in an area graded by the LLM judge is shown as normal variation, not as progress, and areas missing a grade in either run are listed as not compared. `--note <text>` prints a line under the title, for example to say that a report is a demonstration.
 
 ### Report as a PDF
 

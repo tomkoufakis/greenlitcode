@@ -89,6 +89,16 @@ node src/cli.mjs pdf --report <dir>/<repo>-<date>.REPORT-CARD.md --open
 
 It writes the PDF next to the report and opens it in the user's default PDF program. It prints through Microsoft Edge, Google Chrome or Chromium, so if the command says none was found, tell the user and offer the Markdown report instead. Do not ask again if they say no.
 
+## 8. Offer a before and after report
+
+If the output folder already holds an earlier `<repo>-<date>.scorecard.json` for the same repository (not today's file), ask: "I found an earlier run from <date>. Would you like a progress report that shows what changed?" If they say yes, run:
+
+```sh
+node src/cli.mjs compare --before <earlier>.scorecard.json --after <today>.scorecard.json --out <dir>
+```
+
+Tell the user the stage and overall change, what got better or worse, and what is still to do, in the report's own words. A one-step change in a judged area is normal variation, not progress. Do not ask again if they say no.
+
 ## Never
 
 - Change the graded repository, commit, or write anywhere except the output folder.

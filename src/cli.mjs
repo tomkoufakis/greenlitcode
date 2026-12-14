@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { scorecardFor, scorecardForSystem } from './run.mjs'
 import { renderRepo, renderSystem } from './render.mjs'
+import { renderComparison } from './compare.mjs'
 import { parseArgs } from './args.mjs'
 import { markdownToHtml, findBrowser, htmlToPdf, openFile } from './pdf.mjs'
 
@@ -20,6 +21,7 @@ const USAGE = `ratemycode
   node src/cli.mjs repo   --path <repo> --profile <name[,name]> [--app-dir <dir>] [--run-checks] [--answers <file> | --send] [--bar B-] --out <dir>
   node src/cli.mjs system --manifest <file.json> [--base <dir>] [--run-checks] --out <dir>
   node src/cli.mjs render <scorecard.json>
+  node src/cli.mjs compare --before <scorecard.json> --after <scorecard.json> [--bar B-] [--note <text>] --out <dir>
   node src/cli.mjs pdf    --report <report.md> [--pdf-out <file.pdf>] [--open]
   node src/cli.mjs judge  --scorecard <file> --path <repo> [--app-dir <dir>] [--repeats 3] [--model <id>]
                           [--prompt-pack <dir> | --answers <file> | --send --out <dir>]
@@ -96,6 +98,14 @@ try {
     htmlToPdf(markdownToHtml(md, { title: path.basename(flags.report, '.md') }), pdf, { browser: findBrowser() })
     console.log(`wrote ${pdf}`)
     if (flags.open) openFile(pdf)
+  } else if (cmd === 'compare') {
+    const before = readCard(flags.before ?? '')
+    const after = readCard(flags.after ?? '')
+    const dir = outDir(flags)
+    mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `${after.meta.repo}-${before.meta.date}-to-${after.meta.date}.PROGRESS-REPORT.md`)
+    writeFileSync(file, renderComparison(before, after, { bar: flags.bar ?? 'B-', note: flags.note }))
+    console.log(file)
   } else if (cmd === 'render') {
     const card = JSON.parse(readFileSync(positional[0], 'utf8'))
     process.stdout.write(card.kind === 'system' ? renderSystem(card) : renderRepo(card, { bar: flags.bar ?? 'B-' }))
