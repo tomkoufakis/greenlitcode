@@ -23,7 +23,7 @@ test('areas are sorted into better, worse, unchanged, variation and not compared
 
 test('the report leads with the stage change and the overall grade change', () => {
   const md = renderComparison(before, after)
-  assert.match(md, /^# Progress: r\r?\n\r?\n## Development Stage: Prototype to Production-ready/)
+  assert.match(md, /^# Progress: r\r?\n\r?\n## Development Stage: Pilot-ready to Production-ready/)
   assert.match(md, /Overall: \*\*C\*\* to \*\*B\*\* \(weighted average 2 to 3, up\)/)
   assert.match(md, /Better: 1\. Worse: 1\. Unchanged: 1\. Within normal variation: 1\. Not compared: 1\./)
 })

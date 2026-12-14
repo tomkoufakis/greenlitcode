@@ -31,6 +31,8 @@ Run every command from this repository's folder. It needs Node.js 22 or later an
    node src/cli.mjs repo --path <repo> --profile <profiles> --out <dir>
    ```
 
+   If the report counts large copied-in or generated folders as the team's code (for example a vendored UI library), run again with `--exclude <globs>` and tell the person what you left out.
+
    Add `--run-checks` only if the person agrees to run the repository's own scripts (tests, `npm audit`, the build, `terraform fmt`). The build creates an output folder such as `dist` inside the repository.
 
 3. **Read `<dir>/<repo>-<date>.REPORT-CARD.md`** and report it. Numbers come only from that file and the `.scorecard.json` next to it. Never type a measured number yourself, and never change a grade.

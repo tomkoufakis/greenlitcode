@@ -12,17 +12,25 @@ export function unmetForNext(area, metrics) {
   const at = firstRuleIndex(area, metrics)
   if (at <= 0) return null
   const target = area.rules[at - 1]
-  const unmet = (target.all ?? []).filter(c => check(c, metrics) !== true).map(c => describe(c, metrics))
+  const failing = (target.all ?? []).filter(c => check(c, metrics) !== true)
+  const unmet = failing.map(c => describe(c, metrics))
   if (target.any && !target.any.some(c => check(c, metrics) === true)) unmet.push(`one of: ${target.any.map(c => describe(c, metrics)).join('; ')}`)
-  return { from: area.rules[at].grade, to: target.grade, unmet, ...(target.action ? { action: target.action } : {}) }
+  // The step is the rule's own `action`, or the `action` of each condition that does not hold yet.
+  const action = target.action ?? (!target.any && failing.length && failing.every(c => c.action) ? failing.map(c => c.action).join(' ') : null)
+  return { from: area.rules[at].grade, to: target.grade, unmet, ...(action ? { action } : {}) }
 }
 
 /**
  * Rows for the report, easiest first, then largest lift. A grade held down by a cap (for example a high
  * advisory in a production dependency) is raised by removing the cap first, so that is listed as the need.
  */
-export function raisingTheGrade(areas, metrics, { bar = 'B-' } = {}) {
+export function raisingTheGrade(areas, metrics, { bar = 'B-', fill = null } = {}) {
   const rows = []
+  // Steps may name evidence, for example the largest files. Without the evidence, the optional parts are left out.
+  const say = (text, id) => {
+    if (!fill) return text
+    try { return fill(text, id) } catch { return text.replace(/\[\[.*?\]\]/gs, '').replace(/\{[^}]*\}/g, '').replace(/\s+([,.])/g, '$1') }
+  }
   for (const a of areas) {
     const r = a.result
     if (a.kind === 'judged' && r.status === 'judged') {
@@ -41,7 +49,7 @@ export function raisingTheGrade(areas, metrics, { bar = 'B-' } = {}) {
       weight: a.weight ?? 1,
       from,
       to,
-      action: (!capped && next?.action) || a.improve?.action || `Meet: ${(next?.unmet ?? []).join('; ')}`,
+      action: say((!capped && next?.action) || a.improve?.action || `Meet: ${(next?.unmet ?? []).join('; ')}`, a.id),
       effort: a.improve?.effort ?? 'Medium',
       owner: a.improve?.owner ?? 'engineer',
       needs: [...(capped ? r.capped.map(c => `remove the cap: ${c}`) : []), ...(next?.unmet ?? [])],

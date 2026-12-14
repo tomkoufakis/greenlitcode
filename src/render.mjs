@@ -17,11 +17,15 @@ export function fillBasis(template, metrics, areaId, collectors = {}) {
   })
   return withOptional.replace(/\{([^}]+)\}/g, (_, inner) => {
     // {@collector:N} lists the first N pieces of evidence of that collector, for example the largest files.
+    // {@collector:N|files} lists just the file names.
     if (inner.startsWith('@')) {
-      const [key, count = '3'] = inner.slice(1).split(':')
+      const [spec, style] = inner.slice(1).split('|')
+      const [key, count = '3'] = spec.split(':')
       const ev = collectors[key]?.evidence
       if (!ev) throw new Error(`Area "${areaId}": basis uses {${inner}} but that collector has no evidence (not collected)`)
-      return ev.slice(0, Number(count)).map(e => `${e.file ?? ''}${e.note ? ` (${e.note})` : ''}`.trim()).join(', ') || 'none'
+      // {@key:N|files} lists each file once, without the note.
+      const picked = style === 'files' ? [...new Set(ev.map(e => e.file).filter(Boolean))].slice(0, Number(count)) : ev.slice(0, Number(count)).map(e => `${e.file ?? ''}${e.note ? ` (${e.note})` : ''}`.trim())
+      return picked.join(', ') || 'none'
     }
     const [name, format, ...args] = inner.split('|').flatMap((part, i) => (i === 1 ? part.split(':') : [part]))
     if (!(name in metrics)) throw new Error(`Area "${areaId}": basis uses {${name}} but that metric was not collected`)
@@ -40,12 +44,26 @@ export function fillBasis(template, metrics, areaId, collectors = {}) {
 
 const cell = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ')
 
+/** Why a cap could not be checked: the checks were not asked for, or they were run and could not be read. */
+function unverifiedNote(metricNames, collectors) {
+  const keys = [...new Set(metricNames.map(m => m.split('.')[0]))]
+  const reasons = keys.map(k => {
+    const c = collectors[k]
+    if (!c || (c.status === 'skipped' && c.reason === 'needs --run-checks')) return 'needs --run-checks'
+    if (c.status === 'skipped') return c.reason
+    if (c.status === 'error') return c.error.length > 140 ? `${c.error.slice(0, 137)}...` : c.error
+    return 'it ran, but its result could not be read'
+  })
+  if (reasons.every(r => r === 'needs --run-checks')) return 'Some checks were not run, so this grade could still be lowered. Add `--run-checks` to include them.'
+  return `Some checks could not be run (${keys.map((k, i) => `${k}: ${reasons[i]}`).join('; ')}), so this grade could still be lowered.`
+}
+
 export function basisFor(area, metrics, collectors) {
   const r = area.result
   if (r.status === 'graded') {
     let text = fillBasis(r.basis ?? area.basis, metrics, area.id, collectors)
     if (r.capped.length) text += ` Held down by: ${r.capped.join('; ')}.`
-    if (r.unverified.length) text += ' Some checks were not run, so this grade could still be lowered. Add `--run-checks` to include them.'
+    if (r.unverified.length) text += ` ${unverifiedNote(r.unverified, collectors)}`
     return text
   }
   if (r.status === 'not-checked') return 'Not checked: this needs the project\'s own tools (tests, audit, formatter). Add `--run-checks` to run them.'
@@ -192,7 +210,7 @@ export function renderRepo(card, { bar = 'B-' } = {}) {
   const disputed = card.areas.filter(a => a.result.status === 'disputed').map(a => a.title)
   const counts = sourceCounts(card.metrics)
   const sum = summary(card.areas)
-  const rows = raisingTheGrade(card.areas, card.metrics, { bar })
+  const rows = raisingTheGrade(card.areas, card.metrics, { bar, fill: (text, id) => fillBasis(text, card.metrics, id, card.collectors) })
   const intro = [
     `State of \`${m.head}\`, ${m.date}. Rubric \`${m.rubric}\`, ${m.tool}.`, '',
     `- **Read from the repository:** file sizes, patterns in the code, CI and infrastructure configuration. Only files tracked by git are read.`,
@@ -201,6 +219,7 @@ export function renderRepo(card, { bar = 'B-' } = {}) {
     ...(pending.length ? [`- **Judged areas without a grade:** ${pending.join(', ')}. See the judge section of docs/COMMAND-LINE.md.`] : []),
     ...(disputed.length ? [`- **Judge runs disagree, a person needs to decide:** ${disputed.join(', ')}.`] : []),
     ...(counts ? [`- **Source counts:** ${counts}.`] : []),
+    ...(m.skipped?.length ? [`- **Not counted as the team's code:** ${m.skipped.map(s => `\`${s.glob}\` (${s.why})`).join(', ')}.`] : []),
     ...(card.judging ? [`- **Judged areas:** graded ${card.judging.model && card.judging.model !== 'recorded' ? `by ${card.judging.model}` : 'from recorded answers'}${card.judging.meta?.by ? ` (${card.judging.meta.by})` : ''}, ${card.judging.repeats === 1 ? 'one run per area, so there is no consistency check' : `${card.judging.repeats} runs per area`}.`] : [])
   ]
   return [

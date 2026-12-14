@@ -7,18 +7,22 @@ const CRITICAL = 3 // an area with weight 3 or more can cause a breach, an outag
 
 export const STAGES = [
   { name: 'Prototype', meaning: 'Fine for a demo or a small group who know it is early. Not ready for customers or real data.', overall: null, floor: null },
-  { name: 'Pilot-ready', meaning: 'Can run with a limited set of real users, with someone watching. Expect to fix things as you learn.', overall: 'C', floor: 'C-' },
+  { name: 'Pilot-ready', meaning: 'Can run with a limited set of real users, with someone watching. Expect to fix things as you learn.', overall: 'C', floor: 'C-', allowBelow: 1 },
   { name: 'Production-ready', meaning: 'Reasonable to run for customers. Known gaps remain, but none that should stop a launch.', overall: 'B-', floor: 'C' }
 ]
 
 const graded = a => ['graded', 'judged'].includes(a.result.status)
 const critical = areas => areas.filter(a => graded(a) && (a.weight ?? 1) >= CRITICAL)
 
-/** Does the project meet this stage's bar? Overall at or above `overall`, and no critical area below `floor`. */
+/**
+ * Does the project meet this stage's bar? The overall grade is at or above `overall`, and no more than
+ * `allowBelow` critical areas (default none) are below `floor`. An F in a critical area never passes.
+ */
 function meets(stage, overall, areas) {
   if (!stage.overall) return true
   if (!overall.grade || idx(overall.grade) > idx(stage.overall)) return false
-  return critical(areas).every(a => idx(a.result.grade) <= idx(stage.floor))
+  const below = critical(areas).filter(a => idx(a.result.grade) > idx(stage.floor))
+  return below.length <= (stage.allowBelow ?? 0) && !below.some(a => a.result.grade === 'F')
 }
 
 /** Highest stage reached, or null when too little was graded to say. */

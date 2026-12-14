@@ -39,28 +39,63 @@ export const sourceSize = {
   }
 }
 
+const RUNNER = '(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+)?'
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * The scripts of package.json files, as name -> the script's command with the scripts it runs written in, up to
+ * three levels deep ("check": "npm run typecheck && npm run lint" holds both commands). Earlier files win.
+ */
+function scriptCommands(repos) {
+  const raw = {}
+  for (const r of repos) {
+    if (!r?.files?.includes('package.json')) continue
+    try { for (const [k, v] of Object.entries(JSON.parse(r.read('package.json')).scripts ?? {})) if (!(k in raw) && typeof v === 'string') raw[k] = v } catch { /* an unreadable package.json has no scripts to offer */ }
+  }
+  const call = new RegExp(`${RUNNER}([\\w:.-]+)`, 'g')
+  const expand = (name, seen = new Set()) => {
+    if (seen.has(name) || seen.size > 3) return ''
+    seen.add(name)
+    const inner = [...raw[name].matchAll(call)].map(m => m[1]).filter(n => n in raw).map(n => expand(n, seen))
+    return [raw[name], ...inner].join(' ')
+  }
+  return Object.fromEntries(Object.keys(raw).map(n => [n, expand(n)]))
+}
+
 /**
  * Counts regex matches over matching files, one metric per named pattern.
  * options: include, exclude, patterns: { name: "regex" | { regex, flags, includeOnly } }.
+ * With `viaScripts`, a file that runs a package.json script whose command matches also counts. That is how a
+ * workflow that runs `npm run typecheck` is seen to run `tsc`. The scripts are read from the app and the repository root.
  * Evidence lists the first matches with file and line.
  */
 export const patternCount = {
   id: 'pattern-count',
-  run({ repo }, { include = ['**'], exclude = [], patterns, stripComments = false }) {
+  run({ repo, app }, { include = ['**'], exclude = [], patterns, stripComments = false, viaScripts = false }) {
     if (!patterns || !Object.keys(patterns).length) throw new Error('pattern-count needs "patterns"')
     const keep = matcher(include, exclude)
     const files = repo.files.filter(keep)
     const metrics = {}
     const evidence = []
     const filesWith = {}
+    const scripts = viaScripts ? scriptCommands([app, repo]) : {}
     for (const [name, spec] of Object.entries(patterns)) {
       const { regex, flags = '', include: only } = typeof spec === 'string' ? { regex: spec } : spec
       const re = new RegExp(regex, flags.includes('g') ? flags : flags + 'g')
       const inScope = only ? files.filter(matcher(only)) : files
       let count = 0
       const touched = new Set()
+      const check = new RegExp(regex, flags.replace('g', ''))
+      const wanted = Object.entries(scripts).filter(([, command]) => check.test(command)).map(([n]) => n)
       for (const file of inScope) {
         const text = stripComments ? blankComments(repo.read(file)) : repo.read(file)
+        for (const script of wanted) {
+          for (const m of text.matchAll(new RegExp(`${RUNNER}(?:--?[\\w-]+(?:=\\S+)?\\s+)*${escapeRe(script)}(?![\\w:.-])`, 'g'))) {
+            count++
+            touched.add(file)
+            if (evidence.filter(e => e.pattern === name).length < 5) evidence.push({ pattern: name, file, line: text.slice(0, m.index).split('\n').length, note: `runs the "${script}" script (${scripts[script].slice(0, 60)})` })
+          }
+        }
         for (const m of text.matchAll(re)) {
           count++
           touched.add(file)

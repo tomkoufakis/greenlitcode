@@ -1,6 +1,23 @@
 // Runs a project's own tooling (tests, type check, audit, terraform validate) and reads numbers from the output.
 // Opt-in: these install nothing, but they execute the repo's scripts, so they only run with --run-checks.
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+
+/** @type {[string, string[]][]} */
+const LOCKFILES = [['bun', ['bun.lock', 'bun.lockb']], ['pnpm', ['pnpm-lock.yaml']], ['yarn', ['yarn.lock']], ['npm', ['package-lock.json', 'npm-shrinkwrap.json']]]
+
+/**
+ * Which package manager a project uses, from its lock file (the app folder first, then the repository root).
+ * @param {any} repo
+ * @returns {string}
+ */
+export function detectPackageManager(repo) {
+  for (const dir of [repo.base, repo.root]) for (const [pm, names] of LOCKFILES) if (names.some(n => existsSync(path.join(dir, n)))) return pm
+  return 'npm'
+}
+
+const installed = tool => spawnSync(tool, ['--version'], { encoding: 'utf8', shell: true }).status === 0
 
 // Terminal colour codes start with the escape character, so the control character in this pattern is intended.
 // eslint-disable-next-line no-control-regex
@@ -13,13 +30,26 @@ function jsonPath(obj, dotted) {
 /**
  * options: command, args, cwd (inside the repo), timeoutMs,
  *   extract: { name: { regex, group? } | { json: "a.b.c" } }.
+ *   command "{pm}" means the project's package manager, found from its lock file. It falls back to npm when that
+ *   tool is not installed, which is fine for running scripts. With `argsByPm` ({ npm: [...], pnpm: [...] }) the
+ *   arguments depend on the package manager, and one without an entry is skipped with a reason instead of run
+ *   wrongly (for example an npm audit in a bun project has no npm lock file to read).
  * Always records exitCode. A command that cannot start (not installed) yields no metrics, so dependent areas
  * show as "not checked" instead of failing.
  */
 export const command = {
   id: 'command',
-  run({ repo, runChecks }, { command: cmd, args = [], cwd = '', timeoutMs = 600000, extract = {} }) {
+  run({ repo, runChecks }, { command: wanted, args: plainArgs = [], argsByPm = /** @type {Record<string, string[]> | null} */ (null), cwd = '', timeoutMs = 600000, extract = {} }) {
     if (!runChecks) return { skipped: 'needs --run-checks' }
+    let cmd = wanted, args = plainArgs
+    if (wanted === '{pm}') {
+      const pm = detectPackageManager(repo)
+      if (argsByPm) {
+        if (!argsByPm[pm]) return { skipped: `the dependency audit is not read for ${pm} projects yet` }
+        args = argsByPm[pm]
+      }
+      cmd = !argsByPm && pm !== 'npm' && !installed(pm) ? 'npm' : pm
+    }
     const res = spawnSync(cmd, args, {
       cwd: cwd ? `${repo.base}/${cwd}` : repo.base,
       encoding: 'utf8',

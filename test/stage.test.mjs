@@ -10,7 +10,9 @@ const area = (id, grade, weight = 1) => ({ id, title: id, weight, kind: 'measure
 test('stage follows the overall grade and the weakest critical area', () => {
   assert.equal(stageOf({ grade: 'A-' }, [area('a', 'A-', 3)]), 2)
   assert.equal(stageOf({ grade: 'B' }, [area('a', 'C-', 3)]), 1, 'a critical C- keeps it out of production')
-  assert.equal(stageOf({ grade: 'B' }, [area('a', 'D', 3)]), 0, 'a critical D keeps it a prototype')
+  assert.equal(stageOf({ grade: 'B' }, [area('a', 'D', 3)]), 1, 'one critical D still allows pilot-ready, but not production-ready')
+  assert.equal(stageOf({ grade: 'B' }, [area('a', 'D', 3), area('b', 'D', 3)]), 0, 'two critical areas at D keep it a prototype')
+  assert.equal(stageOf({ grade: 'B' }, [area('a', 'F', 3)]), 0, 'a critical F keeps it a prototype')
   assert.equal(stageOf({ grade: 'D' }, [area('a', 'D', 1)]), 0)
   assert.equal(stageOf({ grade: null }, []), null)
 })

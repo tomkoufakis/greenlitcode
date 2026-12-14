@@ -30,12 +30,14 @@ export function loadProfiles(names) {
     rubricVersion: parts.map(p => `${p.name}@${p.version}`).join('+'),
     collectors: parts.flatMap(p => p.collectors),
     derived: parts.flatMap(p => p.derived ?? []),
-    areas: parts.flatMap(p => p.areas)
+    areas: parts.flatMap(p => p.areas),
+    skips: parts.flatMap(p => p.skips ?? [])
   }
 }
 
 /** Runs every collector of a profile against one repo. Returns raw results plus a flat metrics map. */
-export function collect(profile, { repoPath, appDir = '', runChecks = false, overrides = {} }) {
+export function collect(profile, { repoPath, appDir = '', runChecks = false, overrides = {}, exclude = [] }) {
+  const skipGlobs = [...(profile.skips ?? []).map(s => s.glob), ...exclude]
   const repo = openRepo(repoPath, { appDir })
   const rootRepo = appDir ? openRepo(repoPath) : repo
   const results = {}
@@ -45,7 +47,9 @@ export function collect(profile, { repoPath, appDir = '', runChecks = false, ove
     const impl = COLLECTORS[entry.id]
     if (!impl) throw new Error(`Unknown collector "${entry.id}"`)
     const options = { ...(entry.options ?? {}), ...(overrides[key] ?? {}) }
-    const ctx = { repo: entry.scope === 'root' ? rootRepo : repo, runChecks }
+    // Copied-in or generated code is not the team's code: leave it out of every collector that reads source files.
+    if (skipGlobs.length && ['source-size', 'pattern-count'].includes(entry.id) && entry.scope !== 'root' && options.include) options.exclude = [...(options.exclude ?? []), ...skipGlobs]
+    const ctx = { repo: entry.scope === 'root' ? rootRepo : repo, app: repo, runChecks }
     let r
     try { r = impl.run(ctx, options) } catch (e) { r = { error: e.message } }
     if (r.skipped) results[key] = { status: 'skipped', reason: r.skipped }
@@ -67,9 +71,10 @@ export function gradeAll(areas, metrics) {
   return { areas: graded, overall: overall(graded) }
 }
 
-export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = false, overrides = {}, now = new Date() }) {
+export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = false, overrides = {}, exclude = [], now = new Date() }) {
   const profile = loadProfiles(profileNames)
-  const { repo, results, metrics } = collect(profile, { repoPath, appDir, runChecks, overrides })
+  const { repo, results, metrics } = collect(profile, { repoPath, appDir, runChecks, overrides, exclude })
+  const skipped = [...(profile.skips ?? []), ...exclude.map(glob => ({ glob, why: 'skipped with --exclude' }))]
   const { areas, overall: total } = gradeAll(profile.areas, metrics)
   return {
     schema: 1,
@@ -81,7 +86,8 @@ export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = 
       head: repo.head,
       appDir: appDir || null,
       date: now.toISOString().slice(0, 10),
-      checksRun: runChecks
+      checksRun: runChecks,
+      ...(skipped.length ? { skipped } : {})
     },
     collectors: results,
     metrics,

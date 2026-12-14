@@ -2,7 +2,7 @@
 // It reads only the two JSON files. Nothing is measured or judged again.
 import { SCALE, points } from './lib/grading.mjs'
 import { raisingTheGrade } from './improve.mjs'
-import { basisFor, gradeCell } from './render.mjs'
+import { basisFor, fillBasis, gradeCell } from './render.mjs'
 import { STAGES, stageOf, whoDoesIt } from './stage.mjs'
 
 const idx = g => SCALE.indexOf(g)
@@ -61,9 +61,10 @@ export function renderComparison(before, after, { bar = 'B-', note = '' } = {}) 
 
   // Steps the first report asked for that are done: measured areas that went up.
   const upIds = new Set(up.map(r => r.id))
-  const done = raisingTheGrade(before.areas, before.metrics, { bar })
+  const fillFor = card => (text, id) => fillBasis(text, card.metrics, id, card.collectors)
+  const done = raisingTheGrade(before.areas, before.metrics, { bar, fill: fillFor(before) })
     .filter(r => !r.judged && [r, ...(r.also ?? [])].some(x => upIds.has(x.areaId)))
-  const open = raisingTheGrade(after.areas, after.metrics, { bar }).slice(0, 5)
+  const open = raisingTheGrade(after.areas, after.metrics, { bar, fill: fillFor(after) }).slice(0, 5)
   const table = rs => ['| Step | Who | Effort |', '| --- | --- | --- |', ...rs.map(r => `| ${cell(r.action)} | ${whoDoesIt(r)} | ${r.effort} |`), '']
 
   return [

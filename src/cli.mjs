@@ -18,7 +18,7 @@ import { anthropicProvider, answersProvider } from './judge/providers.mjs'
 
 const USAGE = `ratemycode
 
-  node src/cli.mjs repo   --path <repo> --profile <name[,name]> [--app-dir <dir>] [--run-checks] [--answers <file> | --send] [--bar B-] --out <dir>
+  node src/cli.mjs repo   --path <repo> --profile <name[,name]> [--app-dir <dir>] [--run-checks] [--exclude <globs>] [--answers <file> | --send] [--bar B-] --out <dir>
   node src/cli.mjs system --manifest <file.json> [--base <dir>] [--run-checks] --out <dir>
   node src/cli.mjs render <scorecard.json>
   node src/cli.mjs compare --before <scorecard.json> --after <scorecard.json> [--bar B-] [--note <text>] --out <dir>
@@ -66,7 +66,8 @@ try {
   if (cmd === 'repo') {
     if (!flags.path || !flags.profile) throw new Error('repo needs --path and --profile')
     const out = outDir(flags) // checked before any measurement or paid call
-    let card = scorecardFor({ repoPath: flags.path, profileNames: flags.profile.split(','), appDir: flags.appDir ?? '', runChecks: !!flags.runChecks })
+    const exclude = flags.exclude ? String(flags.exclude).split(',').map(s => s.trim()).filter(Boolean) : []
+    let card = scorecardFor({ repoPath: flags.path, profileNames: flags.profile.split(','), appDir: flags.appDir ?? '', runChecks: !!flags.runChecks, exclude })
     if (flags.answers || flags.send) card = await judgeFlow(card, flags, flags.path, flags.appDir ?? '')
     write(out, `${card.meta.repo}-${card.meta.date}`, card, renderRepo(card, { bar: flags.bar ?? 'B-' }))
   } else if (cmd === 'system') {

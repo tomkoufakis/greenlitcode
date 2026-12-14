@@ -2,6 +2,10 @@
   "name": "node-react",
   "version": "0.1.0",
   "description": "A Node/TypeScript web app (React, Vite). Pass --app-dir when the app lives in a sub-folder; CI and repo-level files are always read from the repo root.",
+  "skips": [
+    { "glob": "src/components/ui/**", "why": "shadcn/ui components copied into the project" },
+    { "glob": "src/components/ai-elements/**", "why": "AI Elements components copied into the project" }
+  ],
   "collectors": [
     { "id": "source-size", "as": "size", "options": { "include": ["src/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}", "src/test/**"], "hard": 400, "soft": 250 } },
     { "id": "source-size", "as": "testsize", "options": { "include": ["src/**/*.test.{ts,tsx}"], "hard": 400, "soft": 250 } },
@@ -50,12 +54,13 @@
     {"id": "file-presence", "as": "locales", "options": {"checks": {"files": ["**/{locales,locale,i18n,translations,lang}/**/*.{json,po,xlf,yml,yaml,ts}"]}}},
     { "id": "pattern-count", "as": "ci", "scope": "root", "options": {
       "include": [".github/workflows/*.{yml,yaml}"],
+      "viaScripts": true,
       "patterns": {
-        "testInCi": "npm (run )?test|vitest|node --test|\\bjest\\b",
+        "testInCi": "(?:npm|pnpm|yarn|bun)(?: run)? test|vitest|node --test|\\bjest\\b",
         "typecheckInCi": "\\btsc\\b",
-        "lintInCi": "eslint|npm run lint",
-        "buildInCi": "npm run build|docker/build-push-action|docker build",
-        "auditInCi": "npm audit|audit-ci|semgrep|codeql|trivy|snyk",
+        "lintInCi": "eslint|biome|(?:npm|pnpm|yarn|bun)(?: run)? lint",
+        "buildInCi": "(?:npm|pnpm|yarn|bun)(?: run)? build|docker/build-push-action|docker build",
+        "auditInCi": "(?:npm|pnpm|yarn|bun) audit|audit-ci|semgrep|codeql|trivy|snyk",
         "secretScanInCi": "gitleaks|trufflehog"
       } } },
     { "id": "repo-layout", "as": "layout", "scope": "root", "options": { "unwantedTracked": ["**/*.zip", "**/*.code-workspace"] } },
@@ -63,7 +68,7 @@
     { "id": "bundle-size", "as": "bundle", "options": { "outDir": "dist", "entry": "index.html" } },
     { "id": "command", "as": "tsc", "options": { "command": "npx", "args": ["tsc", "-b"] } },
     { "id": "command", "as": "tests", "options": {
-      "command": "npm", "args": ["run", "test:coverage"],
+      "command": "{pm}", "args": ["run", "test:coverage"],
       "extract": {
         "passed": { "regex": "Tests\\s+(?:\\d+ failed \\| )?(\\d+) passed" },
         "failed": { "regex": "Tests\\s+(\\d+) failed", "default": 0 },
@@ -72,9 +77,9 @@
         "functions": { "regex": "Functions\\s*:\\s*([\\d.]+)%" },
         "lines": { "regex": "Lines\\s*:\\s*([\\d.]+)%" }
       } } },
-    { "id": "command", "as": "audit", "options": { "command": "npm", "args": ["audit", "--json"], "extract": {
+    { "id": "command", "as": "audit", "options": { "command": "{pm}", "argsByPm": { "npm": ["audit", "--json"], "pnpm": ["audit", "--json"] }, "extract": {
       "critical": { "json": "metadata.vulnerabilities.critical" }, "high": { "json": "metadata.vulnerabilities.high" }, "total": { "json": "metadata.vulnerabilities.total" } } } },
-    { "id": "command", "as": "auditProd", "options": { "command": "npm", "args": ["audit", "--omit=dev", "--json"], "extract": {
+    { "id": "command", "as": "auditProd", "options": { "command": "{pm}", "argsByPm": { "npm": ["audit", "--omit=dev", "--json"], "pnpm": ["audit", "--prod", "--json"] }, "extract": {
       "critical": { "json": "metadata.vulnerabilities.critical" }, "high": { "json": "metadata.vulnerabilities.high" }, "total": { "json": "metadata.vulnerabilities.total" } } } }
   ],
 
@@ -107,7 +112,7 @@
         { "grade": "C", "all": [] }
       ] },
 
-    { "id": "file-size", "title": "File and component size", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets file-length limits; 400 and 250 lines are this tool's choice."}, "improve": {"action": "Split the largest files into smaller components and hooks.", "effort": "Medium", "owner": "engineer"},
+    { "id": "file-size", "title": "File and component size", "kind": "measured", "group": "Code quality", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets file-length limits; 400 and 250 lines are this tool's choice."}, "improve": {"action": "Split the largest files into smaller components and hooks[[, starting with {@size:3}]].", "effort": "Medium", "owner": "engineer"},
       "basis": "{size.files} source files with {size.lines} lines in total. {size.overHard|noun:file is:files are} longer than {size.hardLimit} lines and {size.overSoftOnly} more are longer than {size.softLimit}. Long files are harder to read and to change safely. The largest: {@size:3}.",
       "rules": [
         { "grade": "A", "all": [{ "m": "size.overHard", "op": "==", "v": 0 }, { "m": "size.overSoftOnly", "op": "<=", "v": 2 }] },
@@ -122,8 +127,8 @@
     { "id": "supply-chain", "title": "Supply chain", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 2, "source": {"references": [{"name": "OpenSSF Scorecard checks", "url": "https://github.com/ossf/scorecard/blob/main/docs/checks.md"}, {"name": "GitHub: secure use of Actions (pin to a full commit SHA)", "url": "https://docs.github.com/en/actions/reference/security/secure-use"}, {"name": "GitHub: Dependabot version updates", "url": "https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-version-updates"}], "thresholds": "partly", "note": "Pinning Actions to a commit and using an update tool are from the references; how many of each separates the grades is this tool's."}, "improve": {"action": "Add Dependabot, pin GitHub Actions to commit SHAs, and fix high or critical `npm audit` findings.", "effort": "Small", "owner": "assistant"},
       "basis": "Automatic dependency updates (Dependabot) set up: {rootfiles.dependabot|yes}. {actions.pinnedToTag} of {actions.actionRefs} build steps use a movable version tag instead of a fixed commit, so a changed upstream step would run unreviewed. [[`npm audit` reports {audit.total|noun:issue:issues} ({audit.critical} critical, {audit.high} high); {auditProd.total} of them in production dependencies.]]",
       "rules": [
-        { "grade": "A", "all": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
-        { "grade": "B", "any": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
+        { "grade": "A", "all": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1, "action": "Add Dependabot (a .github/dependabot.yml file) so dependencies update on their own." }, { "m": "actions.pinnedToTag", "op": "==", "v": 0, "action": "Pin GitHub Actions to commit SHAs[[ ({actions.pinnedToTag} still use movable version tags)]]; Dependabot keeps SHA pins up to date." }] },
+        { "grade": "B", "any": [{ "m": "rootfiles.dependabot", "op": "==", "v": 1, "action": "Add Dependabot (a .github/dependabot.yml file) so dependencies update on their own." }, { "m": "actions.pinnedToTag", "op": "==", "v": 0, "action": "Pin GitHub Actions to commit SHAs[[ ({actions.pinnedToTag} still use movable version tags)]]; Dependabot keeps SHA pins up to date." }] },
         { "grade": "C", "all": [] }
       ],
       "caps": [
@@ -134,11 +139,11 @@
     { "id": "ci", "title": "CI and delivery", "kind": "measured", "group": "Security, supply chain and delivery", "weight": 2, "source": {"references": [{"name": "DORA: test automation", "url": "https://dora.dev/capabilities/test-automation/"}, {"name": "DORA: continuous delivery", "url": "https://dora.dev/capabilities/continuous-delivery/"}], "thresholds": "partly", "note": "Running tests on every change is from the references; the full checklist is this tool's."}, "improve": {"action": "Run tests, type check, lint, build and a dependency scan in CI on every pull request.", "effort": "Small", "owner": "assistant"},
       "basis": "{actions.workflows|noun:automated workflow runs:automated workflows run} on GitHub. They include: tests {ci.testInCi|yes}, type check {ci.typecheckInCi|yes}, lint {ci.lintInCi|yes}, build {ci.buildInCi|yes}, dependency or code scan {ci.auditInCi|yes}, secret scan {ci.secretScanInCi|yes}. Approval rules and branch protection are GitHub settings and are not checked here.",
       "rules": [
-        { "grade": "A", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }, { "m": "ci.typecheckInCi", "op": ">", "v": 0 }, { "m": "ci.lintInCi", "op": ">", "v": 0 }, { "m": "ci.buildInCi", "op": ">", "v": 0 }, { "m": "ci.auditInCi", "op": ">", "v": 0 }, { "m": "actions.pinnedToTag", "op": "==", "v": 0 }] },
-        { "grade": "B+", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }, { "m": "ci.typecheckInCi", "op": ">", "v": 0 }, { "m": "ci.lintInCi", "op": ">", "v": 0 }, { "m": "ci.auditInCi", "op": ">", "v": 0 }] },
-        { "grade": "B", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }], "any": [{ "m": "ci.lintInCi", "op": ">", "v": 0 }, { "m": "ci.auditInCi", "op": ">", "v": 0 }] },
-        { "grade": "B-", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }, { "m": "ci.typecheckInCi", "op": ">", "v": 0 }] },
-        { "grade": "C", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0 }] },
+        { "grade": "A", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0, "action": "Run the tests in CI on every pull request." }, { "m": "ci.typecheckInCi", "op": ">", "v": 0, "action": "Run the type check in CI." }, { "m": "ci.lintInCi", "op": ">", "v": 0, "action": "Run lint in CI." }, { "m": "ci.buildInCi", "op": ">", "v": 0, "action": "Run the build in CI." }, { "m": "ci.auditInCi", "op": ">", "v": 0, "action": "Add a dependency or code scan to CI." }, { "m": "actions.pinnedToTag", "op": "==", "v": 0, "action": "Pin GitHub Actions to commit SHAs." }] },
+        { "grade": "B+", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0, "action": "Run the tests in CI on every pull request." }, { "m": "ci.typecheckInCi", "op": ">", "v": 0, "action": "Run the type check in CI." }, { "m": "ci.lintInCi", "op": ">", "v": 0, "action": "Run lint in CI." }, { "m": "ci.auditInCi", "op": ">", "v": 0, "action": "Add a dependency or code scan to CI." }] },
+        { "grade": "B", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0, "action": "Run the tests in CI on every pull request." }], "any": [{ "m": "ci.lintInCi", "op": ">", "v": 0, "action": "Run lint in CI." }, { "m": "ci.auditInCi", "op": ">", "v": 0, "action": "Add a dependency or code scan to CI." }] },
+        { "grade": "B-", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0, "action": "Run the tests in CI on every pull request." }, { "m": "ci.typecheckInCi", "op": ">", "v": 0, "action": "Run the type check in CI." }] },
+        { "grade": "C", "all": [{ "m": "ci.testInCi", "op": ">", "v": 0, "action": "Run the tests in CI on every pull request." }] },
         { "grade": "D", "all": [] }
       ] },
 
@@ -160,7 +165,7 @@
         { "grade": "D", "all": [] }
       ] },
 
-    { "id": "maintainability", "title": "Maintainability", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets these limits; demo data in product screens and styling written inline are this tool's own signals of code that is hard to change."}, "improve": {"action": "Move demo data out of the product screens (or label it clearly), and replace inline styles with the shared styles.", "effort": "Medium", "owner": "engineer"},
+    { "id": "maintainability", "title": "Maintainability", "kind": "measured", "group": "Code quality", "weight": 2, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets these limits; demo data in product screens and styling written inline are this tool's own signals of code that is hard to change."}, "improve": {"action": "Move demo data out of the product screens (or label it clearly)[[, starting with {@mock:3|files}]], and replace inline styles with the shared styles.", "effort": "Medium", "owner": "engineer"},
       "basis": "{mock.demoImportsFiles|noun:screen or component renders:screens and components render} demo data from a mock file, and {code.inlineStyles|noun:inline style is:inline styles are} written in components instead of the shared styles. Demo data left in product screens can ship by mistake.",
       "rules": [
         {"grade": "A", "all": [{"m": "code.inlineStyles", "op": "<=", "v": 10}, {"m": "mock.demoImportsFiles", "op": "==", "v": 0}]},
@@ -220,9 +225,9 @@
     { "id": "documentation", "title": "Documentation and onboarding", "kind": "measured", "group": "Architecture and structure", "weight": 1, "source": {"references": [], "thresholds": "tool", "note": "No published standard sets which files a repository must have; this is the tool's own checklist."}, "improve": {"action": "Add a CLAUDE.md or AGENTS.md, a pull request template and a CODEOWNERS file.", "effort": "Small", "owner": "assistant"},
       "basis": "README: {rootfiles.readme|yes}. Instructions for AI assistants (CLAUDE.md or AGENTS.md): {rootfiles.claudeMd|yes}. Pull request template: {rootfiles.prTemplate|yes}. Code owners file: {rootfiles.codeowners|yes}.",
       "rules": [
-        { "grade": "A", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1 }, { "m": "rootfiles.prTemplate", "op": "==", "v": 1 }, { "m": "rootfiles.codeowners", "op": "==", "v": 1 }] },
-        { "grade": "B+", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1 }] },
-        { "grade": "B", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1 }] },
+        { "grade": "A", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1, "action": "Add a README that says what the project is and how to run it." }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1, "action": "Add a CLAUDE.md or AGENTS.md so coding assistants know the project's rules." }, { "m": "rootfiles.prTemplate", "op": "==", "v": 1, "action": "Add a pull request template." }, { "m": "rootfiles.codeowners", "op": "==", "v": 1, "action": "Add a CODEOWNERS file so reviews go to the right people." }] },
+        { "grade": "B+", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1, "action": "Add a README that says what the project is and how to run it." }, { "m": "rootfiles.claudeMd", "op": "==", "v": 1, "action": "Add a CLAUDE.md or AGENTS.md so coding assistants know the project's rules." }] },
+        { "grade": "B", "all": [{ "m": "rootfiles.readme", "op": "==", "v": 1, "action": "Add a README that says what the project is and how to run it." }] },
         { "grade": "D", "all": [] }
       ] },
 
