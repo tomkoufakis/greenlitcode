@@ -12,8 +12,8 @@ Everything the tool does can be run from a terminal. Most people should use it t
 ## Install by hand
 
 ```sh
-git clone https://github.com/tomkoufakis/ratemycode.git
-cd ratemycode
+git clone https://github.com/tomkoufakis/greenlitcode.git
+cd greenlitcode
 git checkout $(git tag --sort=-v:refname | head -1)   # the newest release; skip this line to follow main
 npm install
 npm test
@@ -106,23 +106,23 @@ This writes a PDF next to the report (or to `--pdf-out`) and opens it with `--op
 
 ## The Claude Code skill by hand
 
-[skills/ratemycode/SKILL.md](../skills/ratemycode/SKILL.md) is a Claude Code skill that drives this tool, so someone can say "grade this repository" and be asked only for a folder, an output folder and two permissions. The skill runs the same commands as above, in the same order, and changes none of the checks.
+[skills/greenlitcode/SKILL.md](../skills/greenlitcode/SKILL.md) is a Claude Code skill that drives this tool, so someone can say "grade this repository" and be asked only for a folder, an output folder and two permissions. The skill runs the same commands as above, in the same order, and changes none of the checks.
 
 Normally the install prompt in the [README](../README.md) does this for you. To install it yourself, run `npm run install-skill` from the repository folder. It links the skill into `~/.claude/skills` (a junction on Windows, which needs no administrator rights) and leaves any existing skill of the same name alone. The skill finds this tool through that link, so no environment variable is needed.
 
 To do it by hand instead, copy or link the folder into your skills folder, and optionally tell the skill where this tool lives:
 
 ```sh
-ln -s "$(pwd)/skills/ratemycode" ~/.claude/skills/ratemycode      # macOS or Linux, for every project
-export RATEMYCODE_DIR="$(pwd)"
+ln -s "$(pwd)/skills/greenlitcode" ~/.claude/skills/greenlitcode      # macOS or Linux, for every project
+export GREENLITCODE_DIR="$(pwd)"
 ```
 
 On Windows, use a junction, which needs no administrator rights (PowerShell, from this folder):
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\ratemycode" -Target "$PWD\skills\ratemycode"
-[Environment]::SetEnvironmentVariable('RATEMYCODE_DIR', "$PWD", 'User')
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\greenlitcode" -Target "$PWD\skills\greenlitcode"
+[Environment]::SetEnvironmentVariable('GREENLITCODE_DIR', "$PWD", 'User')
 ```
 
 Then start a new Claude Code conversation. If the skill cannot find the tool, it asks where it is.

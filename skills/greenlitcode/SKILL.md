@@ -1,17 +1,17 @@
 ---
-name: ratemycode
+name: greenlitcode
 description: Grade a code repository against a written rubric and give a prioritised list of fixes. Use when the user asks to score, grade, audit or review the engineering quality of a repository, or asks how their code stands against good engineering practice. Measurements come from scripts; judgments come from fresh helper agents whose quotes are checked by the tool.
 ---
 
 # Scorecard
 
-Grades a repository with the ratemycode tool and reports what to fix first. The tool does the measuring and the checking. Your job is to ask the right questions, run its commands in order, and report what it produced. Do not invent checks, numbers or grades.
+Grades a repository with the greenlitcode tool and reports what to fix first. The tool does the measuring and the checking. Your job is to ask the right questions, run its commands in order, and report what it produced. Do not invent checks, numbers or grades.
 
 Speak plainly to the user. They may not be an engineer: say "automatic tests" or "the project's own checks", not jargon, and explain any term you have to use.
 
 ## 1. Find the tool and ask what it needs
 
-1. **Find ratemycode.** It is a folder with `src/cli.mjs`. Use `$RATEMYCODE_DIR` if set. Otherwise, if this skill's folder is a link (the installer makes one), the tool is two folders above the link's real location. Otherwise ask the user where it is cloned. It needs Node 22 or later and git (`node -v`). Run every command below from that folder.
+1. **Find greenlitcode.** It is a folder with `src/cli.mjs`. Use `$GREENLITCODE_DIR` if set. Otherwise, if this skill's folder is a link (the installer makes one), the tool is two folders above the link's real location. Otherwise ask the user where it is cloned. It needs Node 22 or later and git (`node -v`). Run every command below from that folder.
 2. **Which repository** to grade (a folder path), and where to write the reports. Offer a folder next to the repository, not inside it. Reports are never written into the graded repository.
 3. **Is there an infrastructure repository for it?** Look at the folders next to the repository. Any that is a git repository whose file list (`git ls-files '*.tf'`) has Terraform files is a candidate. Ask "Is there an infrastructure repository for this one?" and offer the candidates, "None" and "Another folder". Never guess, and offer it only for an app or API profile. If the Terraform is inside the repository itself, add the `terraform-aws` profile instead. Protections that live in infrastructure (rate limits, alarms, separate environments) are credited only when it is given, and the report says so. If the user picks one, add `--infra <folder>` to every command below. Then ask: "Would you like the infrastructure repository graded on its own as well?" If yes, run steps 3 to 6 again for it with the `terraform-aws` profile and no `--infra`.
 4. **Permissions, in plain words:**
@@ -30,7 +30,7 @@ Look at the repository's file list only (`git ls-files`). Do not read code to de
 | a `supabase/` folder with SQL migrations | add `supabase` |
 | `*.tf` files for AWS | `terraform-aws` |
 
-Combine with a comma. If nothing fits, say so plainly: ratemycode can grade React and Vite web apps, Node.js APIs and tools, Supabase migrations and Terraform on AWS, and other languages such as C#, Python, Go and Java are not supported yet. Offer to open a "Support another kind of project" issue for them, and stop. Never pick a nearby profile to get a result: a profile that does not fit the code grades nothing, and the report says so.
+Combine with a comma. If nothing fits, say so plainly: greenlitcode can grade React and Vite web apps, Node.js APIs and tools, Supabase migrations and Terraform on AWS, and other languages such as C#, Python, Go and Java are not supported yet. Offer to open a "Support another kind of project" issue for them, and stop. Never pick a nearby profile to get a result: a profile that does not fit the code grades nothing, and the report says so.
 
 ## 3. Measure
 
@@ -58,7 +58,7 @@ Cost: each helper reads one prompt file (about 45,000 characters) and uses rough
 
    Use the same model for all of them. Do not show an agent another agent's answer, a previous report, or anything about the repository. If an agent wraps its JSON in a code fence, copy only the JSON inside the fence and change nothing else. If an answer is not valid JSON at all, ask that same agent once to resend it as JSON only.
 
-3. Save all answers in one file, `<dir>/answers.json`, as `{ "_meta": { "model": "<the model name you are running as>", "by": "the ratemycode skill" }, "<area id>": [ <answer>, <answer>, <answer> ], ... }`. Do not edit, merge or improve the answers.
+3. Save all answers in one file, `<dir>/answers.json`, as `{ "_meta": { "model": "<the model name you are running as>", "by": "the greenlitcode skill" }, "<area id>": [ <answer>, <answer>, <answer> ], ... }`. Do not edit, merge or improve the answers.
 
 4. Run the same measuring command again with the answers added. This writes the final report, with the judged areas graded:
 

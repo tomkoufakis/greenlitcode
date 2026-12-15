@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for any AI coding assistant asked to use this repository. (Claude Code users: the skill in `skills/ratemycode/SKILL.md` runs these same steps and adds fresh helper agents for the judging. `CLAUDE.md` imports this file.)
+Instructions for any AI coding assistant asked to use this repository. (Claude Code users: the skill in `skills/greenlitcode/SKILL.md` runs these same steps and adds fresh helper agents for the judging. `CLAUDE.md` imports this file.)
 
 This repository grades other repositories. When someone asks you to grade, score or review a repository with it, run the curated steps below. Do not make up your own checks, thresholds or grades. Speak plainly to the person you are helping: they may not be an engineer, so say "automatic tests" rather than jargon, and explain any term you have to use.
 
@@ -24,7 +24,7 @@ Run every command from this repository's folder. It needs Node.js 22 or later an
    | a `supabase/` folder with SQL migrations | add `supabase` |
    | `*.tf` files for AWS | `terraform-aws` |
 
-   If nothing fits, say so plainly: ratemycode can grade React and Vite web apps, Node.js APIs and tools, Supabase migrations and Terraform on AWS, and other languages such as C#, Python, Go and Java are not supported yet. Offer to open a "Support another kind of project" issue for them, and stop. Never pick a nearby profile to get a result: a profile that does not fit the code grades nothing, and the report says so.
+   If nothing fits, say so plainly: greenlitcode can grade React and Vite web apps, Node.js APIs and tools, Supabase migrations and Terraform on AWS, and other languages such as C#, Python, Go and Java are not supported yet. Offer to open a "Support another kind of project" issue for them, and stop. Never pick a nearby profile to get a result: a profile that does not fit the code grades nothing, and the report says so.
 
 2. **Ask whether there is an infrastructure repository for it.** Protections that live in Terraform (rate limits, alarms, separate environments) are credited only when it is given. Look at the folders next to the repository: any git repository with `*.tf` files in `git ls-files` is a candidate. Offer them, "none" and "another folder", and never guess. If one is chosen, add `--infra <folder>` to the `repo` and `judge` commands below, and offer to grade it on its own too, with the `terraform-aws` profile.
 

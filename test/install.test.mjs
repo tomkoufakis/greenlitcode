@@ -11,7 +11,7 @@ test('installs a link to the skill, so the skill can be read through it', () => 
   const skillsDir = path.join(tmp(), '.claude', 'skills')
   const r = installSkill({ skillsDir })
   assert.equal(r.status, 'installed')
-  assert.ok(existsSync(path.join(skillsDir, 'ratemycode', 'SKILL.md')))
+  assert.ok(existsSync(path.join(skillsDir, 'greenlitcode', 'SKILL.md')))
 })
 
 test('running it twice changes nothing and says so', () => {
@@ -22,11 +22,11 @@ test('running it twice changes nothing and says so', () => {
 
 test('never replaces a different skill of the same name', () => {
   const skillsDir = tmp()
-  mkdirSync(path.join(skillsDir, 'ratemycode'))
-  writeFileSync(path.join(skillsDir, 'ratemycode', 'SKILL.md'), 'someone else\'s skill')
+  mkdirSync(path.join(skillsDir, 'greenlitcode'))
+  writeFileSync(path.join(skillsDir, 'greenlitcode', 'SKILL.md'), 'someone else\'s skill')
   const r = installSkill({ skillsDir })
   assert.equal(r.status, 'blocked')
-  assert.equal(readFileSync(path.join(skillsDir, 'ratemycode', 'SKILL.md'), 'utf8'), 'someone else\'s skill')
+  assert.equal(readFileSync(path.join(skillsDir, 'greenlitcode', 'SKILL.md'), 'utf8'), 'someone else\'s skill')
   assert.match(r.message, /Nothing was changed/)
 })
 

@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in ratemycode does not work, or a grade or a report looks wrong.
+description: Something in greenlitcode does not work, or a grade or a report looks wrong.
 labels: [bug]
 body:
   - type: markdown
@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Version or commit
-      description: The `ratemycode@x.y.z` line at the top of the report, or the commit you cloned.
+      description: The `greenlitcode@x.y.z` line at the top of the report, or the commit you cloned.
   - type: input
     id: environment
     attributes:
@@ -44,5 +44,5 @@ body:
       label: Code of conduct
       description: Everyone taking part is asked to follow it.
       options:
-        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/ratemycode/blob/main/CODE_OF_CONDUCT.md).
+        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/greenlitcode/blob/main/CODE_OF_CONDUCT.md).
           required: true

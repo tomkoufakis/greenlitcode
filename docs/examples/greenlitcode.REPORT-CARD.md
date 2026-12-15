@@ -1,14 +1,14 @@
-# Scorecard: ratemycode
+# Scorecard: greenlitcode
 
 ## Development Stage: Production-ready
 
-State of `c518dea`, 2026-12-14. Rubric `node-tool@0.1.0`, ratemycode@0.1.0.
+State of `c518dea`, 2026-12-14. Rubric `node-tool@0.1.0`, greenlitcode@0.1.0.
 
 - **Read from the repository:** file sizes, patterns in the code, CI and infrastructure configuration. Only files tracked by git are read.
 - **Project tooling (tests, type check, audit):** run on this machine.
 - **Judge runs disagree, a person needs to decide:** Architecture.
 - **Source counts:** 21 source files, 1,874 lines (tests excluded); 13 test files.
-- **Judged areas:** graded by claude-sonnet-5-5 (the ratemycode skill), 3 runs per area.
+- **Judged areas:** graded by claude-sonnet-5-5 (the greenlitcode skill), 3 runs per area.
 
 Overall: **A-** (weighted average 3.64; areas that could cause a breach, an outage or blocked change count three times, hygiene areas once). Graded 11 of 12 areas.
 

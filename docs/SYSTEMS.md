@@ -30,7 +30,7 @@ An LLM can draft the manifest from file listings alone. It needs no source code,
 5. Check the result: `contract.consumerRefs` in the scorecard JSON should not be 0, and the evidence should list names you recognise. A zero means the consumer globs match no files. The tool rejects a manifest that names a profile or repository that does not exist.
 
 ```text
-Write a ratemycode system manifest. Use the example manifest below as the exact
+Write a greenlitcode system manifest. Use the example manifest below as the exact
 schema; change values only. Output the JSON in one code block, then a short list of
 any value you were unsure of. Use only paths that appear in the file listings; do not
 invent any.
