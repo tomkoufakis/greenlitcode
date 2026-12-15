@@ -24,7 +24,7 @@ Run every command from this repository's folder. It needs Node.js 22 or later an
    | a `supabase/` folder with SQL migrations | add `supabase` |
    | `*.tf` files for AWS | `terraform-aws` |
 
-   If nothing fits, say so and stop. Do not guess a profile.
+   If nothing fits, say so plainly: ratemycode can grade React and Vite web apps, Node.js APIs and tools, Supabase migrations and Terraform on AWS, and other languages such as C#, Python, Go and Java are not supported yet. Offer to open a "Support another kind of project" issue for them, and stop. Never pick a nearby profile to get a result: a profile that does not fit the code grades nothing, and the report says so.
 
 2. **Ask whether there is an infrastructure repository for it.** Protections that live in Terraform (rate limits, alarms, separate environments) are credited only when it is given. Look at the folders next to the repository: any git repository with `*.tf` files in `git ls-files` is a candidate. Offer them, "none" and "another folder", and never guess. If one is chosen, add `--infra <folder>` to the `repo` and `judge` commands below, and offer to grade it on its own too, with the `terraform-aws` profile.
 
@@ -38,7 +38,7 @@ Run every command from this repository's folder. It needs Node.js 22 or later an
 
    Add `--run-checks` only if the person agrees to run the repository's own scripts (tests, `npm audit`, the build, `terraform fmt`). The build creates an output folder such as `dist` inside the repository.
 
-4. **Read `<dir>/<repo>-<date>.REPORT-CARD.md`** and report it. Numbers come only from that file and the `.scorecard.json` next to it. Never type a measured number yourself, and never change a grade.
+4. **Read `<dir>/<repo>-<date>.REPORT-CARD.md`** and report it. If it opens with "Not graded: the profile does not fit this repository", tell the person what it says in plain words and stop; do not run the judge. Numbers come only from that file and the `.scorecard.json` next to it. Never type a measured number yourself, and never change a grade.
 
 5. **Judged areas** show as "Pending". Fill them only with the steps in "Judging" below, and only if the person agrees to the judging method.
 

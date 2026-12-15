@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a new check, a better report, or a change to how something works.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Who is it for, and what do they get stuck on today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Is there a published practice behind it? (optional)
+      description: A link to a standard, a guide or documentation. Rules in this tool name where they come from.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered (optional)
+  - type: checkboxes
+    id: code-of-conduct
+    attributes:
+      label: Code of conduct
+      description: Everyone taking part is asked to follow it.
+      options:
+        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/ratemycode/blob/main/CODE_OF_CONDUCT.md).
+          required: true

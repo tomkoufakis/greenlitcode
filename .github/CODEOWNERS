@@ -1,0 +1,15 @@
+# Every change needs a review from the maintainer.
+* @tomkoufakis
+
+# These files are instructions to the AI assistants of the people who use this tool, and the install script
+# runs on their machines. They are listed on their own so that they stay with the maintainer even if
+# ownership of the rest of the repository is later shared.
+/skills/          @tomkoufakis
+/AGENTS.md        @tomkoufakis
+/CLAUDE.md        @tomkoufakis
+/prompts/         @tomkoufakis
+/scripts/         @tomkoufakis
+/profiles/        @tomkoufakis
+/.github/         @tomkoufakis
+/LICENSE          @tomkoufakis
+/SECURITY.md      @tomkoufakis

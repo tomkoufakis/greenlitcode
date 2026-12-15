@@ -1,9 +1,9 @@
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { COLLECTORS } from './collectors/index.mjs'
 import { openRepo } from './lib/repo.mjs'
-import { gradeArea, overall } from './lib/grading.mjs'
+import { check, gradeArea, overall } from './lib/grading.mjs'
 import { contractCollector } from './system.mjs'
 
 export const TOOL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -17,7 +17,10 @@ export function loadJson(rel) {
 export function loadProfiles(names) {
   const parts = names.map(n => {
     const file = `profiles/${n}.json`
-    if (!existsSync(path.join(TOOL_ROOT, file))) throw new Error(`No profile "${n}" (looked for ${file})`)
+    if (!existsSync(path.join(TOOL_ROOT, file))) {
+      const available = readdirSync(path.join(TOOL_ROOT, 'profiles')).filter(f => f.endsWith('.json')).map(f => f.replace(/\.json$/, '')).sort()
+      throw new Error(`No profile "${n}" (looked for ${file}). Available profiles: ${available.join(', ')}. Other kinds of project are not supported yet: see "What it can grade today" in the README, and ask for yours with a "Support another kind of project" issue.`)
+    }
     return loadJson(file)
   })
   const ids = new Set()
@@ -30,7 +33,8 @@ export function loadProfiles(names) {
     rubricVersion: parts.map(p => `${p.name}@${p.version}`).join('+'),
     collectors: parts.flatMap(p => p.collectors),
     derived: parts.flatMap(p => p.derived ?? []),
-    areas: parts.flatMap(p => p.areas),
+    areas: parts.flatMap(p => p.areas.map(a => ({ ...a, profile: p.name }))),
+    fits: parts.flatMap(p => (p.fits ?? []).map(f => ({ ...f, profile: p.name }))),
     skips: parts.flatMap(p => p.skips ?? [])
   }
 }
@@ -74,6 +78,19 @@ export function collect(profile, { repoPath, appDir = '', runChecks = false, ove
   return { repo, results, metrics, infra }
 }
 
+/**
+ * Grades the areas of the profiles that fit the repository. A profile fits when its `fits` conditions do not fail
+ * (a condition whose metric was not collected does not fail). The areas of a profile that does not fit are "not
+ * graded", with the reason, so that a repository in a language the profile does not know is never graded on nothing.
+ */
+export function gradeForFit(profile, metrics) {
+  const unfit = (profile.fits ?? []).filter(f => check(f, metrics) === false)
+  const unfitNames = new Set(unfit.map(f => f.profile))
+  const graded = new Map(gradeAll(profile.areas.filter(a => !unfitNames.has(a.profile)), metrics).areas.map(a => [a.id, a]))
+  const areas = profile.areas.map(a => graded.get(a.id) ?? { ...a, result: { status: 'not-graded', ruleNote: `Not graded: the ${a.profile} profile does not fit this repository (${unfit.find(f => f.profile === a.profile).why}).` } })
+  return { areas, overall: overall(areas), unfit: unfit.map(f => ({ profile: f.profile, why: f.why })) }
+}
+
 export function gradeAll(areas, metrics) {
   const graded = areas.map(a => ({ ...a, result: gradeArea(a, metrics) }))
   return { areas: graded, overall: overall(graded) }
@@ -83,7 +100,7 @@ export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = 
   const profile = loadProfiles(profileNames)
   const { repo, results, metrics, infra } = collect(profile, { repoPath, appDir, runChecks, overrides, exclude, infraPath })
   const skipped = [...(profile.skips ?? []), ...exclude.map(glob => ({ glob, why: 'skipped with --exclude' }))]
-  const { areas, overall: total } = gradeAll(profile.areas, metrics)
+  const { areas, overall: total, unfit } = gradeForFit(profile, metrics)
   return {
     schema: 1,
     kind: 'repo',
@@ -96,6 +113,7 @@ export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = 
       date: now.toISOString().slice(0, 10),
       checksRun: runChecks,
       ...(skipped.length ? { skipped } : {}),
+      ...(unfit.length ? { unfit } : {}),
       ...(infra ? { infra: { name: infra.name, head: infra.head } } : {})
     },
     collectors: results,

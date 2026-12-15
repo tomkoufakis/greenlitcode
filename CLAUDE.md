@@ -11,4 +11,5 @@ For grading, prefer the skill in `skills/ratemycode/SKILL.md`. It runs the same 
 - Work on a feature branch named `feature/<initials>-<description>`. Never commit to `main`.
 - Run `npm test` before finishing. Tests must pass, and none of them may call the API.
 - A change to a profile or a prompt can move grades. Re-run a repository you already have a report for, and say what changed.
+- Every commit carries a `Signed-off-by` line (`git commit -s`), because the project uses the DCO.
 - Keep project names out of code, profiles and the README. Examples use generic names.

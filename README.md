@@ -19,6 +19,14 @@ ratemycode supplies the missing checklist. It tells you where you are, what is m
 - **Next steps, in order,** each marked as "Ask your AI assistant", "Needs an engineer" or "Your decision".
 - **A progress report** when you run it again after fixing things, showing what improved.
 
+## What it can grade today
+
+- React and Vite web apps, with or without Supabase.
+- Node.js APIs (Fastify, Express, Koa, Hono, NestJS), including ones deployed as serverless functions, and plain Node.js tools.
+- Terraform on AWS. If an app's infrastructure lives in its own repository, Claude will ask whether to include it, so protections defined there are counted.
+
+Other languages, such as C#, Python, Go and Java, are not supported yet, and ratemycode will say so rather than guess. You can [ask for your kind of project](https://github.com/tomkoufakis/ratemycode/issues/new?template=new_stack.yml).
+
 See it first: [a sample report](docs/examples/ratemycode.REPORT-CARD.md) ([PDF](docs/examples/ratemycode.REPORT-CARD.pdf)) and [a sample progress report](docs/examples/ratemycode.PROGRESS-REPORT.md) ([PDF](docs/examples/ratemycode.PROGRESS-REPORT.pdf)). The progress report is a labelled demonstration: its first run is a copy of this tool with some files removed, to show what the report looks like.
 
 ## Get started
@@ -33,11 +41,11 @@ Open Claude Code and paste this:
 Install the ratemycode Claude Code skill for me. Check that Node.js 22 or later and git are
 installed; if one is missing, tell me how to install it and stop. Then clone
 https://github.com/tomkoufakis/ratemycode.git into a folder next to my projects (ask me
-where if unsure), run `npm install`, run `npm test`, and run `npm run install-skill`. Do not change
+where if unsure), check out its newest release tag (`git tag --sort=-v:refname`) if there is one, run `npm install`, run `npm test`, and run `npm run install-skill`. Do not change
 anything else. When it is done, tell me to start a new conversation and say "grade this repository".
 ```
 
-When it finishes, start a new Claude Code conversation.
+When it finishes, start a new Claude Code conversation. To update later, ask Claude Code to "update ratemycode to the latest release".
 
 ### 2. Grade your app
 
@@ -72,9 +80,9 @@ project's own tests. Tell me my development stage first, then the five most impo
 
 ## What to trust
 
-- **Measured areas** (tests, CI, dependencies, file size and similar) come from scripts, so running them twice gives the same answer.
+- **Measured areas** (tests, CI, dependencies, file size and similar) come from scripts, so running them twice on the same code gives the same answer. The only exceptions are results that depend on the outside world, such as a newly published security advisory, or a test that fails at random.
 - **Judged areas** (design questions such as architecture and scalability) are an AI's opinion from short code excerpts. Every claim must quote real code, and the report says when the AI's runs disagree. Treat them as a draft to review.
-- **Your code stays where it is.** Reports are written to a folder you choose, never into your project, and nothing in your project is changed. Your project's own tests run only if you say yes. Only the Claude conversation you are already in sees the code excerpts, with secrets removed.
+- **Your code stays where it is.** Reports are written to a folder you choose, never into your project, and your code is not edited. Your project's own tests and build run only if you say yes, and they can create their usual output there, such as a `dist` folder. With Claude Code, only the conversation you are already in sees the code excerpts, with secrets removed.
 - **It is not a security audit** or a guarantee. It is a consistent snapshot of where your code stands and the most useful next steps.
 
 ## For engineers and assistants
@@ -82,9 +90,11 @@ project's own tests. Tell me my development stage first, then the five most impo
 - [Command-line reference](docs/COMMAND-LINE.md): options, the LLM judge, before and after, PDF, configuration and limits.
 - [Profiles](docs/PROFILES.md): how grades are decided, and how to write a profile for another stack.
 - [Several repositories as one system](docs/SYSTEMS.md).
-- [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is organised and how to change it.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how the repository is organised and how to change it, and [the code of conduct](CODE_OF_CONDUCT.md).
 - If you are an AI assistant asked to use this repository, read [AGENTS.md](AGENTS.md) first. Claude Code users also have [the skill](skills/ratemycode/SKILL.md).
 
 ## License
 
-[MIT](LICENSE). Copyright (c) 2026 Tom Koufakis.
+[MIT](LICENSE). Copyright (c) 2026 Tom Koufakis. The licence covers the code. It does not give anyone rights to the name `ratemycode`: please do not use it to suggest that your fork or service is the official project.
+
+See the [changelog](CHANGELOG.md) for what each release contains.

@@ -7,7 +7,7 @@ import { makeRepo } from './helpers.mjs'
 const grade = (card, id) => card.areas.find(a => a.id === id).result.grade
 
 const fastifyApp = {
-  'package.json': JSON.stringify({ dependencies: { fastify: '5', '@fastify/cors': '11', stytch: '14', '@fastify/rate-limit': '9' }, scripts: { test: 'vitest run' } }),
+  'package.json': JSON.stringify({ dependencies: { fastify: '5', '@fastify/cors': '11', jsonwebtoken: '9', '@fastify/rate-limit': '9' }, scripts: { test: 'vitest run' } }),
   'src/app.js': "import cors from '@fastify/cors'\nexport default async function app(fastify) {\n  fastify.setErrorHandler((e, req, reply) => reply.code(500).send())\n  fastify.addHook('onRequest', requireAuth)\n}\n",
   'src/plugins/security-headers.js': "reply.header('Strict-Transport-Security', 'max-age=1')\nreply.header('X-Content-Type-Options', 'nosniff')\n",
   'src/routes/rooms.js': [
@@ -46,14 +46,14 @@ test('a serverless handler means no shutdown hook is needed', () => {
 })
 
 test('a client-side rate limiter for outgoing calls is not inbound rate limiting', () => {
-  const files = { ...fastifyApp, 'package.json': JSON.stringify({ dependencies: { fastify: '5', stytch: '14', '@fastify/cors': '11' } }), 'src/lib/clio_rate_limit.js': "const ratelimit = 5; export const throttle = () => ratelimit\n" }
+  const files = { ...fastifyApp, 'package.json': JSON.stringify({ dependencies: { fastify: '5', jsonwebtoken: '9', '@fastify/cors': '11' } }), 'src/lib/upstream_rate_limit.js': "const ratelimit = 5; export const throttle = () => ratelimit\n" }
   const card = scorecardFor({ repoPath: makeRepo(files), profileNames: ['node-api'] })
   assert.equal(card.metrics['hardeningdeps.rateLimit'], 0)
   assert.equal(grade(card, 'api-hardening'), 'B')
 })
 
 test('a real-looking secret is found, and an identifier string is not', () => {
-  const clean = scorecardFor({ repoPath: makeRepo({ ...fastifyApp, 'src/lib/x.js': "const o = { password_template_id: 'sr_client_invite_password_reset' }\n" }), profileNames: ['node-api'] })
+  const clean = scorecardFor({ repoPath: makeRepo({ ...fastifyApp, 'src/lib/x.js': "const o = { password_template_id: 'welcome_email_reset_link' }\n" }), profileNames: ['node-api'] })
   assert.equal(clean.metrics['secrets.hardcoded'], 0)
   const dirty = scorecardFor({ repoPath: makeRepo({ ...fastifyApp, 'src/lib/y.js': "const o = { apiKey: 'AbCd1234EfGh5678IjKl9012' }\n" }), profileNames: ['node-api'] })
   assert.equal(dirty.metrics['secrets.hardcoded'], 1)

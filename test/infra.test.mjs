@@ -9,7 +9,7 @@ import { makeRepo } from './helpers.mjs'
 const grade = (card, id) => card.areas.find(a => a.id === id).result.grade
 
 const api = {
-  'package.json': JSON.stringify({ dependencies: { fastify: '5', '@fastify/cors': '11', stytch: '14' } }),
+  'package.json': JSON.stringify({ dependencies: { fastify: '5', '@fastify/cors': '11', jsonwebtoken: '9' } }),
   'src/app.js': "import cors from '@fastify/cors'\nexport default async function app(fastify) {\n  fastify.setErrorHandler(() => {})\n  fastify.addHook('onRequest', requireAuth)\n  fastify.get('/x', { schema: { params: { type: 'object' } } }, h)\n}\n",
   'src/plugins/headers.js': "reply.header('Strict-Transport-Security', 'max-age=1')\nreply.header('X-Content-Type-Options', 'nosniff')\nconst orgId = 1\n",
   'src/lib/log.js': "request.log.info('x'); const redact = ['password']\n",

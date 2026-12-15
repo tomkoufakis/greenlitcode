@@ -43,6 +43,7 @@ export function planJudging(card, { repoPath, appDir = '', infraPath = '' }) {
   const plan = []
   for (const area of card.areas) {
     if (area.kind !== 'judged') continue
+    if (area.result?.status === 'not-graded') { plan.push({ area, skipped: 'the profile does not fit this repository' }); continue }
     if (!area.prompt || !area.evidence) { plan.push({ area, skipped: 'no prompt or evidence set in the profile' }); continue }
     const { system, brief } = loadPrompt(area)
     const bundle = buildBundle(area.evidence, { repo, rootRepo, infraRepo })

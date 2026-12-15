@@ -6,7 +6,9 @@
     { "glob": "src/components/ui/**", "why": "shadcn/ui components copied into the project" },
     { "glob": "src/components/ai-elements/**", "why": "AI Elements components copied into the project" }
   ],
+  "fits": [{ "m": "lang.jsShare", "op": ">=", "v": 0.5, "why": "this profile grades JavaScript and TypeScript code, and fewer than half of the code files here are" }],
   "collectors": [
+    { "id": "languages", "as": "lang" },
     { "id": "source-size", "as": "size", "options": { "include": ["src/**/*.{ts,tsx}"], "exclude": ["src/**/*.test.{ts,tsx}", "src/test/**"], "hard": 400, "soft": 250 } },
     { "id": "source-size", "as": "testsize", "options": { "include": ["src/**/*.test.{ts,tsx}"], "hard": 400, "soft": 250 } },
     { "id": "pattern-count", "as": "code", "options": {

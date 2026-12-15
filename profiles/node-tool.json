@@ -2,7 +2,9 @@
   "name": "node-tool",
   "version": "0.1.0",
   "description": "A plain Node.js command-line tool or library (no web framework, no database, no infrastructure code). Pass --app-dir if the package is in a sub-folder.",
+  "fits": [{ "m": "lang.jsShare", "op": ">=", "v": 0.5, "why": "this profile grades JavaScript and TypeScript code, and fewer than half of the code files here are" }],
   "collectors": [
+    { "id": "languages", "as": "lang" },
     {"id": "source-size", "as": "size", "options": {"include": ["{src,lib,bin}/**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.{test,spec}.*", "{test,tests,__tests__}/**"], "hard": 400, "soft": 250}},
     {"id": "source-size", "as": "testsize", "options": {"include": ["**/*.{test,spec}.{js,mjs,cjs,ts}", "{test,tests,__tests__}/**/*.{js,mjs,cjs,ts}"], "hard": 400, "soft": 250}},
     {"id": "pattern-count", "as": "code", "options": {"stripComments": true, "include": ["{src,lib,bin}/**/*.{js,mjs,cjs,ts}"], "exclude": ["**/*.{test,spec}.*", "{test,tests,__tests__}/**"], "patterns": {"eslintDisable": "eslint-disable", "emptyCatch": "catch\\s*(?:\\([^)]*\\))?\\s*\\{\\s*\\}", "todo": "\\b(?:TODO|FIXME|HACK)\\b", "evalUse": "\\beval\\(|new Function\\(", "shellExec": "shell:\\s*true|\\bexecSync\\(|(?<![.\\w])exec\\("}}},

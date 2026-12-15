@@ -14,9 +14,12 @@ Everything the tool does can be run from a terminal. Most people should use it t
 ```sh
 git clone https://github.com/tomkoufakis/ratemycode.git
 cd ratemycode
+git checkout $(git tag --sort=-v:refname | head -1)   # the newest release; skip this line to follow main
 npm install
 npm test
 ```
+
+Releases are tagged `v<major>.<minor>.<patch>` and listed in the [changelog](../CHANGELOG.md). Install from a tag, not from `main`, which can change between releases. To update, run `git fetch --tags`, check out the newer tag, and run `npm install`.
 
 ## Usage
 
@@ -149,5 +152,6 @@ Judge options: `--model` (default `claude-opus-5-5`) and `--repeats` (default 3)
 - Settings that live outside the repository (branch protection, approval rules, live cloud state) are not read.
 - First-load size is measured only for apps whose build writes `dist/index.html` and needs `--run-checks`. Without it, the judged performance area says what it could not see.
 - The dependency audit runs for npm, pnpm and bun projects, and is read for bun from the severities in `bun audit --json`. A production-only audit is available for npm and pnpm only, so a bun project's check for a high finding in a production dependency is reported as not run.
+- Only the languages the profiles cover are graded (JavaScript and TypeScript, Terraform, and Supabase SQL). On a repository in another language, such as C#, Python, Go or Java, the report says the profile does not fit, grades nothing and gives no stage, instead of grading the few files it does understand.
 - `terraform validate` is not run, because `terraform init` can rewrite the lock file.
 - The judge covers repository scorecards, not the cross-repository areas of a system.

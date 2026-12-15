@@ -30,7 +30,7 @@ Look at the repository's file list only (`git ls-files`). Do not read code to de
 | a `supabase/` folder with SQL migrations | add `supabase` |
 | `*.tf` files for AWS | `terraform-aws` |
 
-Combine with a comma. If nothing fits, say so and stop.
+Combine with a comma. If nothing fits, say so plainly: ratemycode can grade React and Vite web apps, Node.js APIs and tools, Supabase migrations and Terraform on AWS, and other languages such as C#, Python, Go and Java are not supported yet. Offer to open a "Support another kind of project" issue for them, and stop. Never pick a nearby profile to get a result: a profile that does not fit the code grades nothing, and the report says so.
 
 ## 3. Measure
 
@@ -39,6 +39,8 @@ node src/cli.mjs repo --path <repo> --profile <profiles> [--app-dir <dir>] [--in
 ```
 
 This writes `<repo>-<date>.scorecard.json` and a first report in the output folder. Judged areas show as "Pending".
+
+If the report opens with "Not graded: the profile does not fit this repository", tell the user what it says in plain words, and stop. Do not run the judge.
 
 ## 4. Judge, with fresh helper agents
 

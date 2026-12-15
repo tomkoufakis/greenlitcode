@@ -1,0 +1,42 @@
+name: Support another kind of project
+description: Ask for a profile for a language, framework or setup that ratemycode cannot grade well yet.
+labels: [profile]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Profiles exist for React apps, Node.js tools, Node.js APIs, Supabase and Terraform on AWS. **Please do not paste private code.**
+  - type: input
+    id: stack
+    attributes:
+      label: Language and framework
+      description: For example "Python with FastAPI", "Next.js", "Go with Gin".
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: What should a good grade check?
+      description: The practices that matter for this kind of project, and where they are written down if you know.
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: What does a typical project look like?
+      description: A made-up file listing is enough.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I can test a draft profile on a real project of this kind.
+        - label: I can write the profile myself and open a pull request.
+  - type: checkboxes
+    id: code-of-conduct
+    attributes:
+      label: Code of conduct
+      description: Everyone taking part is asked to follow it.
+      options:
+        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/ratemycode/blob/main/CODE_OF_CONDUCT.md).
+          required: true

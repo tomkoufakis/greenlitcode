@@ -2,6 +2,7 @@
   "name": "supabase",
   "version": "0.1.0",
   "description": "A Supabase/Postgres schema kept as SQL migrations in supabase/migrations. Combine with an app profile: --profile node-react,supabase.",
+  "fits": [{ "m": "dbfiles.migrations", "op": "==", "v": 1, "why": "no SQL files were found in supabase/migrations" }],
   "collectors": [
     { "id": "pattern-count", "as": "db", "scope": "root", "options": {
       "include": ["supabase/migrations/*.sql"],

@@ -1,0 +1,25 @@
+# A pull request must confirm that its author has read the code of conduct: the checkbox in the pull request
+# template has to be ticked. This records an acknowledgment, not proof of reading. Bot pull requests (for
+# example Dependabot) are exempt. The description is read through an environment variable, never run.
+name: Code of conduct
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conduct:
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the code of conduct was acknowledged
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! printf '%s\n' "$PR_BODY" | grep -qiE '^[[:space:]]*[-*] \[x\] .*code of conduct'; then
+            echo "Tick the box 'I have read and agree to follow the code of conduct' in the pull request description."
+            echo "Edit the description and the check runs again."
+            exit 1
+          fi

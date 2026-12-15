@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in ratemycode does not work, or a grade or a report looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. **Please do not paste code, reports or file names from private repositories.** Describe the problem with invented names, or with a small example that shows it.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you run, and what did you see?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: profile
+    attributes:
+      label: Profile and command
+      description: For example `node-api`, `repo --profile node-api --run-checks`.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The `ratemycode@x.y.z` line at the top of the report, or the commit you cloned.
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js version and operating system
+  - type: textarea
+    id: example
+    attributes:
+      label: A small example that shows it (optional)
+      description: A few lines of invented code or a made-up file layout is ideal.
+  - type: checkboxes
+    id: code-of-conduct
+    attributes:
+      label: Code of conduct
+      description: Everyone taking part is asked to follow it.
+      options:
+        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/ratemycode/blob/main/CODE_OF_CONDUCT.md).
+          required: true

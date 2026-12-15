@@ -2,6 +2,7 @@
 import { SCALE } from './lib/grading.mjs'
 import { raisingTheGrade } from './improve.mjs'
 import { stageName, stageSection } from './stage.mjs'
+import { LANGUAGE_NAMES } from './collectors/languages.mjs'
 
 const fmt = v => (typeof v === 'number' ? v.toLocaleString('en-US') : String(v))
 
@@ -94,7 +95,8 @@ function areaTable(areas, metrics, collectors = {}) {
   return ['| Area | Grade | Basis |', '| --- | --- | --- |', ...rows].join('\n')
 }
 
-function overallLine(o) {
+function overallLine(o, unfit = false) {
+  if (!o.grade && unfit) return 'Overall: not graded, because the profile does not fit this repository.'
   if (!o.grade) return `Overall: not graded. Only ${o.gradedCount} of ${o.totalCount} areas could be graded, and an overall grade needs at least half.`
   const held = o.cappedBy ? ` It cannot be more than about one letter above the weakest critical area, ${o.cappedBy.title}, graded ${o.cappedBy.grade}, so it is held at ${o.grade}.` : ''
   return `Overall: **${o.grade}** (weighted average ${o.gpa}; areas that could cause a breach, an outage or blocked change count three times, hygiene areas once).${held} Graded ${o.gradedCount} of ${o.totalCount} areas.`
@@ -205,6 +207,30 @@ function judgedDetails(areas) {
   return lines
 }
 
+/** What the repository's code files are written in, in words, from the `lang` metrics. */
+function languageSentence(metrics) {
+  const total = metrics['lang.total']
+  if (typeof total !== 'number') return ''
+  if (!total) return 'No code files were found in it.'
+  const [family, n] = Object.keys(LANGUAGE_NAMES).map(f => [f, metrics[`lang.${f}`] ?? 0]).sort((a, b) => b[1] - a[1])[0]
+  return `The code files in it are mostly ${LANGUAGE_NAMES[family]} (${n} of ${total}).`
+}
+
+/** Said when a profile does not fit the repository, so nothing is graded on code it does not understand. */
+function unfitBlock(card) {
+  const unfit = card.meta.unfit ?? []
+  if (!unfit.length) return []
+  const all = !card.overall.grade
+  return ['## Not graded: the profile does not fit this repository', '',
+    ...unfit.map(u => `The \`${u.profile}\` profile cannot grade it: ${u.why}.`),
+    languageSentence(card.metrics),
+    '',
+    all ? 'Nothing was graded and no development stage is given. Grading code a profile does not understand would produce a grade that means nothing, so the tool does not.'
+      : 'The areas of that profile are marked not graded. The rest of the report covers the profiles that fit.',
+    '',
+    'Supported today: React and Vite web apps, Node.js APIs and tools, Supabase migrations, and Terraform on AWS. To ask for another kind of project, open a "Support another kind of project" issue (see "What it can grade today" in the README).', '']
+}
+
 export function renderRepo(card, { bar = 'B-' } = {}) {
   const m = card.meta
   const notChecked = card.areas.filter(a => a.result.status === 'not-checked').map(a => a.title)
@@ -229,12 +255,13 @@ export function renderRepo(card, { bar = 'B-' } = {}) {
     `# Scorecard: ${m.repo}${m.appDir ? ` (${m.appDir})` : ''}`,
     '',
     ...(stageName(card.overall, card.areas) ? [`## Development Stage: ${stageName(card.overall, card.areas)}`, ''] : []),
+    ...unfitBlock(card),
     ...intro,
     '',
-    overallLine(card.overall),
+    overallLine(card.overall, !!m.unfit),
     '',
-    belowBar(card.areas, bar),
-    ...(whyThisGrade(card.areas, bar) ? ['', whyThisGrade(card.areas, bar)] : []),
+    ...(card.overall.grade ? [belowBar(card.areas, bar)] : []),
+    ...(card.overall.grade && whyThisGrade(card.areas, bar) ? ['', whyThisGrade(card.areas, bar)] : []),
     ...(sum ? ['', sum] : []),
     '',
     ...stageSection(card, rows),

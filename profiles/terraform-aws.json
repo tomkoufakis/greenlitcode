@@ -2,7 +2,9 @@
   "name": "terraform-aws",
   "version": "0.1.0",
   "description": "A Terraform repository for AWS, with Lambda sources next to it (lambda/*).",
+  "fits": [{ "m": "lang.terraform", "op": ">", "v": 0, "why": "no Terraform files were found" }],
   "collectors": [
+    { "id": "languages", "as": "lang", "scope": "root" },
     { "id": "tf-structure", "as": "structure" },
     { "id": "tf-iam", "as": "iam" },
     { "id": "lambda-inventory", "as": "lambdas", "options": { "dir": "lambda" } },
