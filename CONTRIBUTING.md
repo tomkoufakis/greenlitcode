@@ -29,7 +29,7 @@ npm test             # unit tests; none of them call the API
 
 ## Instructions for assistants
 
-`AGENTS.md` tells any coding assistant how to grade a repository with this tool. `CLAUDE.md` imports it and adds the Claude Code parts. Keep tool-neutral instructions in `AGENTS.md`, and keep it in step with `skills/ratemycode/SKILL.md`; a test checks that both only use commands and options the CLI has.
+`AGENTS.md` tells any coding assistant how to grade a repository with this tool. `CLAUDE.md` imports it and adds the Claude Code parts. Keep tool-neutral instructions in `AGENTS.md`, and keep it in step with `skills/greenlitcode/SKILL.md`; a test checks that both only use commands and options the CLI has.
 
 ## Code of conduct
 

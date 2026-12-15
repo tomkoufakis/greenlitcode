@@ -156,7 +156,7 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# ratemycode
+# greenlitcode
 # Generated reports describe other codebases, so they are kept out of this repository.
 out/
 out-*/

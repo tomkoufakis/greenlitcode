@@ -4,7 +4,7 @@
 
 ## Claude Code
 
-For grading, prefer the skill in `skills/ratemycode/SKILL.md`. It runs the same commands as `AGENTS.md` and adds a fresh helper agent for each judged run, which is what makes the consistency check meaningful. Use the same model for all of the helper runs.
+For grading, prefer the skill in `skills/greenlitcode/SKILL.md`. It runs the same commands as `AGENTS.md` and adds a fresh helper agent for each judged run, which is what makes the consistency check meaningful. Use the same model for all of the helper runs.
 
 ## Changing this repository
 

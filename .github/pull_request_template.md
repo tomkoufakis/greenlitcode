@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] I have read and agree to follow the [code of conduct](https://github.com/tomkoufakis/ratemycode/blob/main/CODE_OF_CONDUCT.md)
+- [ ] I have read and agree to follow the [code of conduct](https://github.com/tomkoufakis/greenlitcode/blob/main/CODE_OF_CONDUCT.md)
 - [ ] Every commit is signed off (`git commit -s`), as described in CONTRIBUTING
 - [ ] `npm run lint`, `npm run typecheck` and `npm test` pass
 - [ ] Tests and examples use invented names only: no real project, company, person, customer or secret

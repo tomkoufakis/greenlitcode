@@ -11,9 +11,9 @@ const here = path.dirname(fileURLToPath(import.meta.url))
  * @param {{ skillsDir?: string, source?: string }} [options]
  * @returns {{ status: 'installed' | 'already-installed' | 'blocked', link: string, message: string }}
  */
-export function installSkill({ skillsDir = path.join(os.homedir(), '.claude', 'skills'), source = path.join(here, '..', 'skills', 'ratemycode') } = {}) {
+export function installSkill({ skillsDir = path.join(os.homedir(), '.claude', 'skills'), source = path.join(here, '..', 'skills', 'greenlitcode') } = {}) {
   const target = path.resolve(source)
-  const link = path.join(skillsDir, 'ratemycode')
+  const link = path.join(skillsDir, 'greenlitcode')
   if (!existsSync(path.join(target, 'SKILL.md'))) throw new Error(`The skill was not found at ${target}`)
   if (existsSync(link) || isLink(link)) {
     const same = existsSync(link) && realpathSync(link) === realpathSync(target)

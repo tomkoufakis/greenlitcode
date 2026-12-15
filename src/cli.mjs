@@ -16,7 +16,7 @@ function readCard(file) {
 import { planJudging, describePlan, writePromptPack, judgeCard, DEFAULT_REPEATS } from './judge/judge.mjs'
 import { anthropicProvider, answersProvider } from './judge/providers.mjs'
 
-const USAGE = `ratemycode
+const USAGE = `greenlitcode
 
   node src/cli.mjs repo   --path <repo> --profile <name[,name]> [--app-dir <dir>] [--run-checks] [--exclude <globs>] [--infra <folder>] [--answers <file> | --send] [--bar B-] --out <dir>
   node src/cli.mjs system --manifest <file.json> [--base <dir>] [--run-checks] --out <dir>

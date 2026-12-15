@@ -1,5 +1,5 @@
 {
-  "name": "ratemycode",
+  "name": "greenlitcode",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "bin": {
-    "ratemycode": "src/cli.mjs"
+    "greenlitcode": "src/cli.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0"
@@ -19,7 +19,7 @@
     "lint": "eslint .",
     "install-skill": "node scripts/install-skill.mjs",
     "typecheck": "tsc -p jsconfig.json",
-    "ratemycode": "node src/cli.mjs"
+    "greenlitcode": "node src/cli.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -181,11 +181,11 @@ test('judged actions join the raising-the-grade table, and the report names who 
   const r = await judgeArea(fakePlan(), { provider: answersProvider({ architecture: [withActions] }), repeats: 1 })
   assert.deepEqual(r.actions, withActions.actions)
   const judgedCard = { meta: { repo: 'r', head: 'h', date: 'd', rubric: 'x', tool: 't', checksRun: false }, metrics: {}, collectors: {},
-    judging: { model: 'claude-test', repeats: 1, meta: { by: 'the ratemycode skill' } }, overall: { grade: 'C', gpa: 2, gradedCount: 1, totalCount: 1 },
+    judging: { model: 'claude-test', repeats: 1, meta: { by: 'the greenlitcode skill' } }, overall: { grade: 'C', gpa: 2, gradedCount: 1, totalCount: 1 },
     areas: [{ id: 'architecture', title: 'Architecture', kind: 'judged', result: r }] }
   const md = renderRepo(judgedCard)
   assert.match(md, /\| 1 \| Introduce a data layer\. \| Architecture, judged C \| Medium \|/)
-  assert.match(md, /graded by claude-test \(the ratemycode skill\), one run per area/)
+  assert.match(md, /graded by claude-test \(the greenlitcode skill\), one run per area/)
 })
 
 test('the shared judge prompt tells the model how to quote and which numbers it may use', () => {

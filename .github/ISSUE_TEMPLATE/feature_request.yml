@@ -30,5 +30,5 @@ body:
       label: Code of conduct
       description: Everyone taking part is asked to follow it.
       options:
-        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/ratemycode/blob/main/CODE_OF_CONDUCT.md).
+        - label: I have read and agree to follow this project's [code of conduct](https://github.com/tomkoufakis/greenlitcode/blob/main/CODE_OF_CONDUCT.md).
           required: true

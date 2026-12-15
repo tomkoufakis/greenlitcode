@@ -105,7 +105,7 @@ export function scorecardFor({ repoPath, profileNames, appDir = '', runChecks = 
     schema: 1,
     kind: 'repo',
     meta: {
-      tool: `ratemycode@${TOOL_VERSION}`,
+      tool: `greenlitcode@${TOOL_VERSION}`,
       rubric: profile.rubricVersion,
       repo: repo.name,
       head: repo.head,
@@ -147,7 +147,7 @@ export function scorecardForSystem({ manifestPath, baseDir, runChecks = false, n
   return {
     schema: 1,
     kind: 'system',
-    meta: { tool: `ratemycode@${TOOL_VERSION}`, rubric: `${manifest.name}@${manifest.version}`, system: manifest.name, date: now.toISOString().slice(0, 10), checksRun: runChecks },
+    meta: { tool: `greenlitcode@${TOOL_VERSION}`, rubric: `${manifest.name}@${manifest.version}`, system: manifest.name, date: now.toISOString().slice(0, 10), checksRun: runChecks },
     repos: Object.fromEntries(Object.entries(repos).map(([k, c]) => [k, { repo: c.meta.repo, head: c.meta.head, overall: c.overall }])),
     contract,
     metrics,
