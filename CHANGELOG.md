@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Security
 
 - Names read from a scorecard file are checked before they become part of a path. A crafted scorecard could make `judge` load a Markdown file from outside the prompt folder, and send it with `--send`, or write files outside the chosen output folder.
+- Secrets written without quotes, as is usual in YAML, Dockerfiles, shell scripts and documents, are now redacted before the judge sees a file. So are quoted JSON keys, passwords in URLs, authorization headers and `name`/`value` pairs. References such as `${{ secrets.NAME }}` are kept. The names, token formats and safe values are listed in `config/redaction.json`.
 - The `judge` dry run now also lists the prompt file used for each area.
 
 ## 0.1.0 (first public release)

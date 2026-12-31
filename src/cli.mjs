@@ -36,7 +36,7 @@ Reports are written to --out, which is required. Keep real reports outside this 
 Without --run-checks nothing from the target repo is executed: only its tracked files are read.
 
 judge shows what it WOULD send and stops, unless you pass --send (calls the Anthropic API; excerpts of the repo leave this
-machine, with secrets scrubbed and key files never included), --answers (replays recorded answers) or --prompt-pack
+machine, with recognised secrets scrubbed and key files never included; --prompt-pack shows the exact text), --answers (replays recorded answers) or --prompt-pack
 (writes prompts for you to run by hand).`
 
 /** Judges a repo scorecard with recorded answers (--answers) or the API (--send). Repeats default to the number of recorded answers. */
