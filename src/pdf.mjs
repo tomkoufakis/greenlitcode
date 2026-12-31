@@ -138,10 +138,13 @@ export function htmlToPdf(html, pdfPath, options = {}) {
   return pdfPath
 }
 
-/** Opens a file with the system's default program. */
+/** Opens a file with the system's default program. No shell is involved, so a file name can never run a command. */
 /** @param {any} options */
 export function openFile(file, options = {}) {
-  const { platform = process.platform, run = spawnSync } = options
-  if (platform === 'win32') return run('cmd', ['/c', 'start', '""', path.resolve(file)], { windowsVerbatimArguments: true })
+  const { platform = process.platform, run = spawnSync, env = process.env } = options
+  if (platform === 'win32') {
+    // The full path, so that an explorer.exe in the current folder is not picked up. Quoted, because Explorer splits on commas.
+    return run(path.win32.join(env.SystemRoot ?? 'C:\\Windows', 'explorer.exe'), [`"${path.resolve(file)}"`], { windowsVerbatimArguments: true })
+  }
   return run(platform === 'darwin' ? 'open' : 'xdg-open', [path.resolve(file)])
 }
