@@ -33,6 +33,32 @@ test('repo --answers measures, judges and writes one final report', () => {
   assert.match(md, /one run, C, so no consistency check/, 'one recorded answer means one run, not three copies')
 })
 
+test('a scorecard cannot make a report be written outside --out', () => {
+  const dir = makeRepo({ 'package.json': '{}', 'src/App.tsx': 'x\n' })
+  const base = mkdtempSync(path.join(os.tmpdir(), 'sc-names-'))
+  const good = scorecardFor({ repoPath: dir, profileNames: ['node-react'] })
+  const save = (name, meta) => {
+    const file = path.join(base, name)
+    writeFileSync(file, JSON.stringify({ ...good, meta: { ...good.meta, ...meta } }))
+    return file
+  }
+  const ok = save('ok.json', {})
+  const answers = path.join(base, 'answers.json')
+  writeFileSync(answers, '{}')
+  const out = path.join(base, 'out')
+  const before = readdirSync(base).length
+  for (const [n, meta] of [{ repo: '../escaped' }, { repo: '..\\escaped' }, { date: 'x/../../escaped' }].entries()) {
+    const bad = save('bad.json', meta)
+    for (const args of [['judge', '--scorecard', bad, '--path', dir, '--answers', answers], ['compare', '--before', ok, '--after', bad], ['compare', '--before', bad, '--after', ok]]) {
+      const r = run(...args, '--out', out)
+      assert.equal(r.status, 2, `case ${n}: ${args[0]}`)
+      assert.match(r.stderr, /Scorecard (repository name|date) .* is not valid/)
+    }
+  }
+  assert.equal(readdirSync(base).length, before + 1, 'only bad.json was added')
+  assert.equal(run('compare', '--before', ok, '--after', ok, '--out', out).status, 0, 'a normal scorecard still works')
+})
+
 test('--out is checked before anything is measured or sent', () => {
   const r = run('repo', '--path', makeRepo({ 'a.txt': 'x' }), '--profile', 'node-react', '--send')
   assert.equal(r.status, 2)

@@ -4,7 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
-Nothing yet.
+### Security
+
+- Names read from a scorecard file are checked before they become part of a path. A crafted scorecard could make `judge` load a Markdown file from outside the prompt folder, and send it with `--send`, or write files outside the chosen output folder.
+- The `judge` dry run now also lists the prompt file used for each area.
 
 ## 0.1.0 (first public release)
 
