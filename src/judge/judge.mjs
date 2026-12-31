@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { openRepo } from '../lib/repo.mjs'
+import { plainName } from '../lib/names.mjs'
 import { SCALE, check, overall } from '../lib/grading.mjs'
 import { TOOL_ROOT } from '../run.mjs'
 import { buildBundle, numbered } from './evidence.mjs'
@@ -18,9 +19,9 @@ const hash = s => createHash('sha256').update(s).digest('hex').slice(0, 12)
 const stepOf = g => SCALE.indexOf(g)
 
 export function loadPrompt(area) {
-  const file = `prompts/judge/${area.prompt}.md`
+  const file = `prompts/judge/${plainName(area.prompt, `Area "${area.id}": prompt name`)}.md`
   if (!existsSync(path.join(TOOL_ROOT, file))) throw new Error(`Area "${area.id}": prompt file ${file} not found`)
-  return { system: read('prompts/judge/_system.md'), brief: read(file) }
+  return { file, system: read('prompts/judge/_system.md'), brief: read(file) }
 }
 
 function userMessage(brief, metrics, bundle) {
@@ -45,12 +46,13 @@ export function planJudging(card, { repoPath, appDir = '', infraPath = '' }) {
     if (area.kind !== 'judged') continue
     if (area.result?.status === 'not-graded') { plan.push({ area, skipped: 'the profile does not fit this repository' }); continue }
     if (!area.prompt || !area.evidence) { plan.push({ area, skipped: 'no prompt or evidence set in the profile' }); continue }
-    const { system, brief } = loadPrompt(area)
+    plainName(area.id, 'Area id') // also names the file in a prompt pack
+    const { file: promptFile, system, brief } = loadPrompt(area)
     const bundle = buildBundle(area.evidence, { repo, rootRepo, infraRepo })
     const schema = answerSchema(bundle.items.map(i => i.id))
     const user = userMessage(brief, card.metrics, bundle)
     plan.push({
-      area, bundle, request: { system, user, schema },
+      area, bundle, promptFile, request: { system, user, schema },
       facts: card.metrics,
       promptHash: hash(system + brief + JSON.stringify(answerSchema(['E1']))),
       approxTokens: Math.round((system.length + user.length) / 4)
@@ -64,6 +66,7 @@ export function describePlan(plan, repeats = DEFAULT_REPEATS) {
   for (const p of plan) {
     if (p.skipped) { lines.push(`- ${p.area.id}: skipped, ${p.skipped}`); continue }
     lines.push(`- ${p.area.id}: ${p.bundle.items.length} excerpts (${p.bundle.chars.toLocaleString('en-US')} characters, about ${p.approxTokens.toLocaleString('en-US')} input tokens) x ${repeats} runs`)
+    lines.push(`    prompt: ${p.promptFile}`)
     for (const i of p.bundle.items) lines.push(`    ${i.id} ${i.file}${i.truncated ? ' (truncated)' : ''}`)
     for (const o of p.bundle.omitted) lines.push(`    not sent: ${o}`)
   }

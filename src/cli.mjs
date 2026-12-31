@@ -5,13 +5,19 @@ import { scorecardFor, scorecardForSystem } from './run.mjs'
 import { renderRepo, renderSystem } from './render.mjs'
 import { renderComparison } from './compare.mjs'
 import { parseArgs } from './args.mjs'
+import { fileNamePart } from './lib/names.mjs'
 import { markdownToHtml, findBrowser, htmlToPdf, openFile } from './pdf.mjs'
 
 function readCard(file) {
-  try { return JSON.parse(readFileSync(file, 'utf8')) } catch (e) {
+  let card
+  try { card = JSON.parse(readFileSync(file, 'utf8')) } catch (e) {
     if (e.code === 'ENOENT') throw new Error(`scorecard file not found: ${path.resolve(file)}\nCreate it first with: node src/cli.mjs repo --path <repo> --profile <name> --out <dir>`, { cause: e })
     throw e
   }
+  // Both become part of the name of the report that is written.
+  fileNamePart(card.meta?.repo, 'Scorecard repository name')
+  fileNamePart(card.meta?.date, 'Scorecard date')
+  return card
 }
 import { planJudging, describePlan, writePromptPack, judgeCard, DEFAULT_REPEATS } from './judge/judge.mjs'
 import { anthropicProvider, answersProvider } from './judge/providers.mjs'

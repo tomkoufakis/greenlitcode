@@ -159,10 +159,23 @@ test('prompt pack and dry-run description are written without calling anything',
   const card = scorecardFor({ repoPath: dir, profileNames: ['node-react'] })
   const plan = planJudging(card, { repoPath: dir })
   assert.match(describePlan(plan).join('\n'), /architecture: \d+ excerpts/)
+  assert.match(describePlan(plan).join('\n'), /prompt: prompts\/judge\/node-architecture\.md/, 'the dry run names the prompt file too')
   const out = path.join(dir, 'pack')
   const files = writePromptPack(plan, out)
   assert.equal(files.length, 3)
   assert.match(readFileSync(files[0], 'utf8'), /## JSON schema/)
+})
+
+test('a scorecard cannot point the judge at files outside the prompt folder, or name a pack file outside the pack', () => {
+  const dir = makeRepo({ 'package.json': '{}', 'src/App.tsx': 'x\n' })
+  const planWith = change => {
+    const card = scorecardFor({ repoPath: dir, profileNames: ['node-react'] })
+    Object.assign(card.areas.find(a => a.id === 'architecture'), change)
+    return () => planJudging(card, { repoPath: dir })
+  }
+  // The first one exists, so only the name check can stop it.
+  for (const prompt of ['../../README', '..\\..\\README', '/etc/notes', 'C:\\notes', 'sub/x', ['../../README']]) assert.throws(planWith({ prompt }), /prompt name .* is not valid/, String(prompt))
+  for (const id of ['../escaped', '..\\escaped', '/tmp/x', 'C:\\x', '']) assert.throws(planWith({ id }), /Area id .* is not valid/, id)
 })
 
 test('judgeArea: with one repeat, one verified answer is enough and is labelled as a single run', async () => {
