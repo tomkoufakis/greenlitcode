@@ -68,7 +68,7 @@ node src/cli.mjs judge --scorecard ../scorecards/my-app-2026-01-31.scorecard.jso
 
 How it works:
 
-1. The profile selects files by glob, and they are cut to a size budget. Secrets are redacted. Files such as `.env`, `*.tfvars`, `*.pem` and Terraform state are never sent.
+1. The profile selects files by glob, and they are cut to a size budget. Values that look like secrets are redacted, using the names and formats in `config/redaction.json`; a secret under an ordinary name can be missed, so read a prompt pack first if the repository is sensitive. Files such as `.env`, `*.tfvars`, `*.pem` and Terraform state are never sent.
 2. The model must answer with a JSON object: grade, confidence, rationale, findings, and missing evidence. Each finding cites an excerpt and quotes it.
 3. A finding counts only if the quote appears in the excerpt it cites. An answer with too few verified findings is retried once and then discarded.
 4. Each area is judged three times. The median grade is used, and ties go to the lower grade. If the runs differ by more than one grade step, the area is shown as "Disputed".

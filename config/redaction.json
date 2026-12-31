@@ -1,0 +1,27 @@
+{
+  "about": "What counts as a secret when files are prepared for the judge. secretNames are the words that end the name of a secret: '_' also matches '-' or nothing, and a leading '_' needs a separator (DB_PASS, not bypass). nameSuffixes may follow one of them (API_KEY_PROD). tokenFormats are recognised anywhere, whatever they are called. safeWords and safeReferences are values that are kept. tokenFormats and safeReferences are regular expressions. Never put a real secret in this file.",
+  "secretNames": [
+    "password", "passwd", "passphrase", "_pass", "_pwd", "secret", "token", "credential",
+    "api_key", "access_key", "private_key", "secret_key", "encryption_key", "signing_key", "auth_key", "account_key", "master_key", "role_key"
+  ],
+  "nameSuffixes": ["base", "value", "prod", "production", "staging", "dev", "test", "live", "old", "new", "v?\\d+"],
+  "tokenFormats": {
+    "PRIVATE KEY": "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----",
+    "AWS KEY ID": "\\bAKIA[0-9A-Z]{16}\\b",
+    "API KEY": "\\b(?:sk-ant-|sb_secret_)[A-Za-z0-9_-]{10,}",
+    "GITHUB TOKEN": "\\bgh[pousr]_[A-Za-z0-9]{30,}",
+    "JWT": "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"
+  },
+  "safeWords": ["true", "false", "yes", "no", "on", "off", "null", "undefined", "none", "read", "write", "inherit", "required", "optional", "string"],
+  "safeReferences": [
+    "\\$\\w+",
+    "\\$\\{[\\w.]+\\}",
+    "\\$\\{(?:env|ssm|self|cf|opt|file|param):[\\w.:/-]+\\}",
+    "\\$\\{\\{[\\w\\s.-]+\\}\\}",
+    "\\{\\{[\\w\\s.:/-]+\\}\\}",
+    "!(?:Ref|GetAtt|ImportValue)[ \\t]+[\\w.:-]+",
+    "arn:aws[\\w-]*:[\\w:/*.-]+",
+    "(?:process\\.env|secrets|vars|env|var|local|github)\\.[\\w.]+",
+    "<[\\w -]+>"
+  ]
+}

@@ -1,6 +1,7 @@
 // Builds the bounded, scrubbed evidence a judge may see. The model never browses the repo:
 // it sees only these excerpts and the measured facts.
 import { matcher } from '../lib/repo.mjs'
+import { scrub } from './scrub.mjs'
 
 // Files that are never sent, even when a profile glob matches them.
 const NEVER_SEND = [
@@ -8,21 +9,7 @@ const NEVER_SEND = [
   /(^|\/)\.npmrc$/, /(^|\/)\.netrc$/, /\.tfstate/, /(^|\/)credentials(\.|$)/i, /(^|\/)secrets?[./]/i
 ]
 
-const SECRET_PATTERNS = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[REDACTED PRIVATE KEY]'],
-  [/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED AWS KEY ID]'],
-  [/\bsk-ant-[A-Za-z0-9_-]{10,}/g, '[REDACTED API KEY]'],
-  [/\bsb_secret_[A-Za-z0-9_-]{10,}/g, '[REDACTED API KEY]'],
-  [/\bgh[pousr]_[A-Za-z0-9]{30,}/g, '[REDACTED GITHUB TOKEN]'],
-  [/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED JWT]'],
-  [/((?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*)(['"])[^'"\n]{8,}\2/gi, '$1$2[REDACTED]$2']
-]
-
 export const isSendable = file => !NEVER_SEND.some(re => re.test(file))
-
-export function scrub(text) {
-  return SECRET_PATTERNS.reduce((t, [re, to]) => t.replace(re, to), text)
-}
 
 /** First lines of a text that fit in maxChars, cut at a line boundary. */
 function head(text, maxChars) {
@@ -55,7 +42,7 @@ export function buildBundle(spec, { repo, rootRepo, infraRepo = null }) {
       const key = `${src.scope ?? 'app'}:${file}`
       if (seen.has(key)) continue
       seen.add(key)
-      const { text, truncated } = head(scrub(source.read(file)), src.maxChars ?? 6000)
+      const { text, truncated } = head(scrub(source.read(file), file), src.maxChars ?? 6000)
       if (used + text.length > totalLimit) { omitted.push(`${file} (over the total size budget)`); continue }
       used += text.length
       const lines = text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
