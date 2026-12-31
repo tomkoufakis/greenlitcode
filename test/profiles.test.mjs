@@ -183,7 +183,7 @@ test('a folder that git ignores is not a stray folder, one it does not ignore is
   assert.equal(metrics.untrackedTopLevel, 1, 'only old/ counts')
 })
 
-import { markdownToHtml, inline, findBrowser, htmlToPdf } from '../src/pdf.mjs'
+import { markdownToHtml, inline, findBrowser, htmlToPdf, openFile } from '../src/pdf.mjs'
 
 test('pdf: Markdown becomes HTML with tables, headings, lists and coloured grade cells', () => {
   const html = markdownToHtml('# Title\n\nA **bold** word and `code` and [a link](https://example.com/x).\n\n- one\n- two\n\n| Area | Grade | Basis |\n| --- | --- | --- |\n| Tests | B+ | passes \\| fails |\n| Env | D | none |\n| Arch | C (judged) | x |\n')
@@ -208,6 +208,25 @@ test('pdf: the browser is BROWSER_PATH, else Edge or Chrome, else none', () => {
   assert.match(findBrowser({ env: {}, platform: 'win32', exists: p => p.includes('Edge') }), /msedge\.exe$/)
   assert.equal(findBrowser({ env: {}, platform: 'win32', exists: () => false }), null)
   assert.equal(findBrowser({ env: {}, platform: 'linux', exists: () => false, which: n => (n === 'chromium' ? { status: 0, stdout: '/usr/bin/chromium\n' } : { status: 1, stdout: '' }) }), '/usr/bin/chromium')
+})
+
+test('pdf: opening the file never goes through a shell, whatever the file is called', () => {
+  const name = 'my report & calc, (1) %PATH% ^x.pdf'
+  const call = platform => {
+    let seen
+    openFile(name, { platform, env: { SystemRoot: 'D:\\Win' }, run: (cmd, args, opts = {}) => { seen = { cmd, args, opts } } })
+    return seen
+  }
+  const win = call('win32')
+  assert.equal(win.cmd, 'D:\\Win\\explorer.exe')
+  assert.deepEqual(win.args, [`"${path.resolve(name)}"`], 'one quoted argument')
+  assert.ok(!win.opts.shell)
+  for (const [platform, cmd] of [['darwin', 'open'], ['linux', 'xdg-open']]) {
+    const seen = call(platform)
+    assert.equal(seen.cmd, cmd)
+    assert.deepEqual(seen.args, [path.resolve(name)])
+    assert.ok(!seen.opts.shell)
+  }
 })
 
 test('pdf: the browser is asked to print the page, and a missing browser is a clear error', () => {
