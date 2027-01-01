@@ -12,7 +12,7 @@
     "greenlitcode": "src/cli.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0"
+    "@anthropic-ai/sdk": "^1.25.0"
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\"",
